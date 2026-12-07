@@ -43,6 +43,10 @@ Only built-in modules are used, so no `/lib` libraries are needed.
   the front, tussle with the Red Baron and bring down the big bombers and
   zeppelins. Joystick flies, hold A for the guns, B: barrel roll to dodge,
   SELECT: drop a carried bomb. Shoot the yellow planes for power-ups.
+- **Busy Bar**: a nod to Tapper. Four bars, a crowd of thirsty regulars and not
+  one glass to be dropped. Joystick up/down changes bar, left/right runs along it
+  for empties and tips, hold A to pour and let go when the glass is full, B: ring
+  the bell to send everyone back a few steps (once a round). Cheers!
 
 ## Controls
 
@@ -107,6 +111,7 @@ python src/sim/run_bonk.py
 python src/sim/run_raider.py
 python src/sim/run_rascal.py
 python src/sim/run_baron.py
+python src/sim/run_busybar.py
 python src/sim/run_menu.py sd
 python src/sim/run_menu_scroll.py
 python src/sim/test_store.py
