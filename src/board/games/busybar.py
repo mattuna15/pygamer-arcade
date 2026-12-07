@@ -320,13 +320,17 @@ class Game(Game):
         """B, once a round: everybody takes a big step back."""
         self._ring_ready(False)
         for c in self.customers:
-            if c.state == WALK:
-                c.spot = 0
-                c.x -= BELL_PUSH
-                if c.x <= DOOR_X:
-                    self._gone_home(c)
-                else:
-                    c.tg.x = int(c.x)
+            if not c.state:
+                continue
+            c.spot = 0
+            if c.state == PUSHED:
+                c.t += BELL_PUSH             # slides on that much further
+                continue
+            c.x -= BELL_PUSH                 # walking or drinking
+            if c.x <= DOOR_X:
+                self._gone_home(c)
+            else:
+                c.tg.x = int(c.x)
         self.sound.play("ufo")
         self.lights.flash((255, 200, 40), 0.4)
 

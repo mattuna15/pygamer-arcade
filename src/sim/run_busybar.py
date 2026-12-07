@@ -182,6 +182,23 @@ assert not g.bell and g.customers[0].x < 52
 fakes.press(B); step(g); fakes.release(B)
 assert g.customers[0].x > 49
 
+# the bell reaches everybody: walking, sliding back or drinking
+for state in (G.WALK, G.PUSHED, G.DRINKING):
+    for start in (100.0, 30.0):
+        g = new_game(a); ready(g); g.spawn_t = 999; g.to_come = 1
+        c = g.customers[0]; c.enter(0, 1); c.x = start; c.spot = 0
+        c.state = state; c.t = {G.WALK: 0.0, G.PUSHED: 10.0, G.DRINKING: 0.3}[state]
+        fakes.press(B); step(g); fakes.release(B)
+        for _ in range(45):
+            step(g)
+            if c.state == G.WALK:
+                break
+        if start < G.BELL_PUSH:
+            assert c.state == 0 and not any(e.on for e in g.empties), ('bell: not home', state, c.x)
+        else:
+            assert c.x <= start - G.BELL_PUSH + 2, ('bell missed', state, c.x)
+print('bell OK')
+
 # doing nothing ends in GAME OVER
 g = new_game(a)
 for n in range(30 * 120):
