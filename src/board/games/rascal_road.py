@@ -1,6 +1,8 @@
 # ROAD RASCAL, part 2 of 5: the scrolling road.
-# The road is one small TileGrid. It slides down up to 7 px, then the rows
-# are shifted by one and a new row is built at the top.
+# The road is a row of one-column TileGrids. They slide down up to 7 px, then
+# the rows are shifted by one and a new row is built at the top. Redrawing is
+# the slow part on this board, so a column that is all tarmac or all grass
+# stays still: only edges, lane paint and scenery cost anything.
 import random
 from games.rascal_data import (
     TOP, CW, OX, COLS, ROWS, LEFT_MIN, RIGHT_MAX, WIDTH_MIN, WIDTH_MAX,
@@ -15,9 +17,11 @@ for _i in range(8):
 class Road:
     """Road methods of the game (mixed into Game)."""
 
-    def _init_road(self, grid):
-        self.grid = grid
-        self.cells = bytearray(COLS * ROWS)   # copy of the grid's tiles
+    def _init_road(self, strips):
+        self.strips = strips                  # one TileGrid per column
+        self.cells = bytearray(COLS * ROWS)   # copy of their tiles, by rows
+        self.run = bytearray(COLS)            # plain rows in a row, from the top
+        self.moving = bytearray(COLS)
         self.lt = bytearray(ROWS + 1)         # left edge at the top of each row
         self.rt = bytearray(ROWS + 1)         # right edge likewise
         for r in range(ROWS + 1):
@@ -33,17 +37,27 @@ class Road:
         for r in range(ROWS - 1, -1, -1):
             self.road_n += 1
             self._build_row(r)
-        grid.y = self.gy
+        for c in range(COLS):
+            strips[c].y = self.gy
 
-    def _cell(self, i, tile):
+    def _cell(self, r, c, tile):
+        i = r * COLS + c
         if self.cells[i] != tile:
             self.cells[i] = tile
-            self.grid[i] = tile
+            self.strips[c][r] = tile
+        # is this column still plain all the way down?
+        if tile != GRASS and tile != ROAD:
+            self.run[c] = 0
+        elif self.run[c] and self.cells[i + COLS] == tile:
+            if self.run[c] < ROWS:
+                self.run[c] += 1
+        else:
+            self.run[c] = 1
+        self.moving[c] = self.run[c] < ROWS
 
     def _build_row(self, r):
         lt, lb = self.lt[r], self.lt[r + 1]
         rt, rb = self.rt[r], self.rt[r + 1]
-        base = r * COLS
         centre = (lt + rt) // 2
         dash = centre // CW if self.road_n % 3 else -1
         for c in range(COLS):
@@ -53,8 +67,9 @@ class Road:
             u = x + CW - rt          # right edge, mirrored
             v = x + CW - rb
             if t >= CW and b >= CW or u >= CW and v >= CW:
-                h = (c * 7 + self.road_n * 13) % 31
-                tile = TREE if h == 0 else ROCK if h == 11 else TUFT if h % 5 == 2 else GRASS
+                # scenery only near the sides, so most grass never moves
+                h = (c * 7 + self.road_n * 13) % 29 if c < 1 or c > 14 else 1
+                tile = TREE if h == 0 else ROCK if h == 11 else TUFT if h == 5 else GRASS
             elif t > -4 or b > -4:
                 tile = T_LEFT + _EDGE[t + 4 + (b + 4) // 4]
             elif u > -4 or v > -4:
@@ -63,18 +78,18 @@ class Road:
                 tile = DASH_L if centre % CW < 4 else DASH_R
             else:
                 tile = ROAD
-            self._cell(base + c, tile)
+            self._cell(r, c, tile)
 
     def _next_row(self):
         """Move every row down one and build the new top row."""
         cells = self.cells
-        grid = self.grid
+        strips = self.strips
         i = COLS * ROWS - 1
         while i >= COLS:
             v = cells[i - COLS]
             if cells[i] != v:
                 cells[i] = v
-                grid[i] = v
+                strips[i % COLS][i // COLS] = v
             i -= 1
         lt, rt = self.lt, self.rt
         for r in range(ROWS, 0, -1):
@@ -85,8 +100,8 @@ class Road:
         if self.road_wait <= 0:
             self._new_aim()
         left, right = lt[0], rt[0]
-        # each edge moves at most 4 px per row; gently (every other row) at first
-        if self.road_n & 1 or self.level > 2:
+        # each edge moves at most 4 px, every other row
+        if self.road_n & 1:
             if left < self.aim_l:
                 left += 4
             elif left > self.aim_l:
@@ -102,10 +117,16 @@ class Road:
         self._build_row(0)
 
     def _new_aim(self):
-        self.road_wait = random.randint(6, 16)
+        """A straight, or a gentle bend / pinch. Long straights and small
+        changes keep most columns still."""
+        self.road_wait = random.randint(14, 30)
+        if random.random() < max(0.2, 0.5 - 0.06 * self.level):
+            return                                  # carry on straight
         narrow = min(self.level, 5) * 4
-        width = random.randrange(WIDTH_MIN + 4, WIDTH_MAX + 1 - narrow, 4)
-        left = random.randrange(LEFT_MIN, RIGHT_MAX - width + 1, 4)
+        width = self.aim_r - self.aim_l + random.choice((-16, -8, 0, 0, 8, 16))
+        width = max(WIDTH_MIN + 4, min(width, WIDTH_MAX - narrow))
+        left = self.aim_l + random.choice((-24, -16, -8, 8, 16, 24))
+        left = max(LEFT_MIN, min(left, RIGHT_MAX - width))
         self.aim_l = left
         self.aim_r = left + width
 
@@ -121,7 +142,9 @@ class Road:
             self.off -= CW
             self._next_row()
         self.gy = TOP - CW + self.off
-        self.grid.y = self.gy
+        for c in range(COLS):
+            if self.moving[c]:
+                self.strips[c].y = self.gy
         return step
 
     def left_at(self, y):

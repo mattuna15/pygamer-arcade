@@ -32,9 +32,13 @@ class Game(Road, Cars, Gear, Game):
         pal = displayio.Palette(len(ROAD_COL))
         for i in range(len(ROAD_COL)):
             pal[i] = ROAD_COL[i]
-        grid = displayio.TileGrid(road_bitmap(), pixel_shader=pal, width=COLS, height=ROWS,
-                                  tile_width=CW, tile_height=CW, x=OX, y=TOP - CW)
-        root.append(grid)
+        tiles = road_bitmap()
+        strips = []
+        for c in range(COLS):
+            strips.append(displayio.TileGrid(tiles, pixel_shader=pal, width=1, height=ROWS,
+                                             tile_width=CW, tile_height=CW,
+                                             x=OX + c * CW, y=TOP - CW))
+            root.append(strips[c])
         # plain verges at the sides never move, so they cost nothing to redraw
         verge = displayio.Palette(1)
         verge[0] = GRASS_RGB
@@ -42,7 +46,7 @@ class Game(Road, Cars, Gear, Game):
             root.append(vectorio.Rectangle(pixel_shader=verge, width=OX, height=BOT - TOP,
                                            x=x, y=TOP))
         self.level = 0
-        self._init_road(grid)
+        self._init_road(strips)
 
         items = SpriteSheet(ITEM_ART, ITEM_COL)
         self.i_spr = self._pool(items, MAX_ITEMS)

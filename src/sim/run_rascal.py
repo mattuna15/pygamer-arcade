@@ -22,6 +22,8 @@ DT = 0.05
 def snap(g, name):
     fakes.save_png(fakes.render(g.root), SIM + '/shot_rascal_%s.png' % name)
 
+g_moving = []
+
 def check(g):
     """Road stays inside its limits and what is drawn matches collisions."""
     for r in range(D.ROWS + 1):
@@ -31,18 +33,26 @@ def check(g):
         assert D.WIDTH_MIN <= right - left <= D.WIDTH_MAX, (r, left, right)
         if r:
             assert abs(left - g.lt[r - 1]) <= 4 and abs(right - g.rt[r - 1]) <= 4
-    assert list(g.grid.tiles) == list(g.cells)
-    assert g.grid.y == g.gy and D.TOP - D.CW <= g.gy < D.TOP
+    for c in range(D.COLS):
+        tg = g.strips[c]
+        col = [g.cells[r * D.COLS + c] for r in range(D.ROWS)]
+        assert list(tg.tiles) == col, c
+        plain = len(set(col)) == 1 and col[0] in (D.GRASS, D.ROAD)
+        assert plain or g.moving[c], ('still column with detail', c, col)
+        if g.moving[c]:
+            assert tg.y == g.gy, (c, tg.y, g.gy)
+        assert D.TOP - D.CW <= tg.y <= D.TOP and tg.x == D.OX + c * D.CW
+    assert D.TOP - D.CW <= g.gy < D.TOP
+    g_moving.append(sum(g.moving))
     # drawn pixels agree with left_at / right_at
-    img = g.grid
     tarmac = (D.ROAD_COL[2], D.ROAD_COL[5])
     for y in range(D.TOP, D.BOT, 7):
-        row = (y - g.gy) // 8
-        py = (y - g.gy) % 8
         def colour(sx):
             gx = sx - D.OX
-            tile = img.tiles[row * D.COLS + gx // 8]
-            return D.ROAD_COL[img.bitmap[tile * 8 + gx % 8, py]]
+            tg = g.strips[gx // 8]
+            # a still column is uniform, so its own offset does not matter
+            tile = tg.tiles[(y - tg.y) // 8]
+            return D.ROAD_COL[tg.bitmap[tile * 8 + gx % 8, (y - tg.y) % 8]]
         l, r = g.left_at(y), g.right_at(y)
         assert colour(l + 2) in tarmac, ('left inside', y, l)
         # no stray kerb pixels further into the road
@@ -332,3 +342,4 @@ def long_run():
 
 scenarios()
 long_run()
+print('road columns redrawn per frame: %.1f of %d' % (sum(g_moving) / len(g_moving), D.COLS))
