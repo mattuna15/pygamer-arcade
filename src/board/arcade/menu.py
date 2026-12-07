@@ -19,6 +19,7 @@ GAMES = (
     ("chomp", "chomp", "CHOMP MAZE", "Gobble dots, dodge ghouls"),
     ("toad", "toad", "TOAD CROSSING", "Hop the road and river"),
     ("bonk", "bonk", "BRICK BONK", "Bat the ball, smash walls"),
+    ("hopper", "hopper", "MOON HOPPER", "Land softly on the pads"),
     ("raider", "raider", "CANYON RAIDER", "Fly caves, wreck the base"),
 )
 
