@@ -129,11 +129,16 @@ def hook(t):
         return
     if g.state in ('play', 'clear'):
         autopilot()
-        if int(t * 30) % 8 == 0:
+        # hold fire (and bombs) while a person is anywhere ahead
+        careful = any(g.g_kind[i] == G.PERSON and -8 < g.g_x[i] - g.px < 170
+                      for i in range(G.MAX_GROUND))
+        if careful:
+            fakes.release(G.A)      # A held down is rapid fire: let go
+        elif int(t * 30) % 8 == 0:
             fakes.press(G.A)
-        if t - st['bomb_t'] > 0.7:
+        if t - st['bomb_t'] > 0.7 and not careful:
             for i in range(G.MAX_GROUND):
-                if g.g_kind[i] and 14 < g.g_x[i] - g.px < 55:
+                if g.g_kind[i] not in (0, G.PERSON, G.SPLAT) and 14 < g.g_x[i] - g.px < 55:
                     fakes.press(G.B); st['bomb_t'] = t; break
     if not MORTAL and g.state == 'play':
         g.invuln = max(g.invuln, 0.5); g.ship.hidden = False
@@ -199,13 +204,14 @@ def crash_demo():
     print('crash / fuel / game over / extra life OK')
 
 def rescue_demo():
-    """People: flying into one rescues it, weapons pass over them, every
-    fifth one pays a growing bonus."""
+    """People: flying into one rescues it and every fifth one pays a growing
+    bonus; shooting or bombing one costs points and leaves a splat."""
     h = G.Game(a); h.setup(); h.state = 'play'; h.invuln = 0
     def person_at_ship():
         return h._add_ground(G.PERSON, int(h.px) + 4, int(h.py) + 2)
     i = h._add_ground(G.PERSON, 80, 90)
-    assert h._ground_hit(80, 90, 88, 98) == -1, 'weapons must not hit people'
+    assert h._ground_hit(80, 90, 88, 98) == -1, 'the hull must not hit people'
+    assert h._ground_hit(80, 90, 88, 98, True) == i, 'weapons must hit people'
     h._free_ground(i)
     gained = []
     for n in range(1, 11):
@@ -222,6 +228,47 @@ def rescue_demo():
     h.ship.hidden = False
     fakes.save_png(fakes.render(h.root), SIM + '/shot_raider_rescue_bonus.png')
     print('rescue rules OK')
+    splat_demo()
+
+def splat_demo():
+    for weapon in ('laser', 'bomb'):
+        h = G.Game(a); h.setup(); h.state = 'play'; h.add_score(2000)
+        h.banner.set('')
+        gy = h.floor_y(84) - 8
+        i = h._add_ground(G.PERSON, 80, gy)
+        if weapon == 'laser':
+            h.l_on[0] = True; h.l_x[0] = 70.0; h.l_spr[0].y = gy + 3
+            h._update_lasers(0.05)
+        else:
+            h.b_on[0] = True; h.b_x[0] = 82.0; h.b_y[0] = float(gy - 3)
+            h.b_vx[0] = 0.0; h.b_vy[0] = 40.0
+            h._update_bombs(0.05)
+        assert h.score == 1500 and h.rescued == 0, (weapon, h.score)
+        assert h.g_kind[i] == G.SPLAT and not h.splat_text.hidden, weapon
+        assert h.hud.score.text == 'SCORE 01500' and h.hud.hi.text == 'HI 01500', h.hud.hi.text
+        # a splat is scenery: nothing can hit it, and it fades away
+        assert h._ground_hit(80, gy, 88, gy + 8, True) == -1
+        h._update_ground(0.3)
+        assert h.g_spr[i][0] == G.PUDDLE
+        if weapon == 'laser':
+            h.ship.hidden = False
+            fakes.save_png(fakes.render(h.root), SIM + '/shot_raider_splat.png')
+        for _ in range(30): h._update_ground(0.05)
+        assert h.g_kind[i] == G.EMPTY and h.splat_text.hidden
+    # the score never goes below zero, and a saved best is not lowered
+    h = G.Game(a); h.setup(); h.add_score(100)
+    h.add_score(-500)
+    assert h.score == 0 and h.hi == a.store.get_hi('raider'), (h.score, h.hi)
+    # a penalty can never make a high score: only the final score is saved
+    best = a.store.get_hi('raider')
+    h = G.Game(a); h.setup(); h.add_score(best + 300); h.add_score(-500)
+    assert h.hi == max(best, h.score) and h.commit_score() == (h.score > best)
+    assert a.store.get_hi('raider') == max(best, h.score)
+    # no hitting someone who has only just appeared at the right edge
+    h = G.Game(a); h.setup()
+    h._add_ground(G.PERSON, 150, 90)
+    assert h._ground_hit(150, 90, 158, 98, True) == -1
+    print('splat rules OK')
 
 crash_demo()
 rescue_demo()

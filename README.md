@@ -11,7 +11,7 @@ Only built-in modules are used, so no `/lib` libraries are needed.
 - Chomp Maze
 - Toad Crossing
 - Brick Bonk
-- Canyon Raider (A: laser, B: bomb; shoot fuel tanks to refuel; fly into people to rescue them)
+- Canyon Raider (A: laser, B: bomb; shoot fuel tanks to refuel; fly into people to rescue them, and do not shoot them)
 
 Controls: the joystick moves, A/B are the action buttons, START pauses, and
 SELECT in the menu cycles sound and LEDs. Sound is off by default.

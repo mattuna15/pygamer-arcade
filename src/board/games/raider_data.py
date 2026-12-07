@@ -53,6 +53,9 @@ WAVING = 6                 # second animation frame of a person
 RESCUE_GROUP = 5           # every this many rescued pays a bonus
 RESCUE_BONUS = 1000        # times the number of groups, up to RESCUE_MAX
 RESCUE_MAX = 5000
+SPLAT, PUDDLE = 7, 8       # a person who was shot: burst, then what is left
+SPLAT_PENALTY = 500
+SPLAT_TIME = 1.2
 
 MAX_GROUND = 8
 MAX_LASERS = 3
@@ -80,7 +83,7 @@ SHIP_ART = (
 SHIP_COL = {"w": 0xE8E8F0, "c": gfx.CYAN, "r": gfx.RED, "g": 0x8080A0, "o": gfx.ORANGE}
 
 # frames: 0 blank, 1 fuel tank, 2 missile on its pad, 3 gun, 4 missile in flight,
-# 5 and 6 a person to rescue
+# 5 and 6 a person to rescue, 7 and 8 the splat
 GROUND_ART = (
     ("........",) * 8,
     (".yyyyyy.", "yyyyyyyy", "ykkkyyyy", "ykyyyyyy", "ykkyyyyy", "ykyyyyyy", "ykyyyyyy",
@@ -95,10 +98,15 @@ GROUND_ART = (
      "..b..b.."),
     ("s..ss..s", ".c.ss.c.", "..cccc..", "...cc...", "...cc...", "...bb...", "..b..b..",
      "..b..b.."),
+    ("r..rr..r", ".r.rr.r.", "..rddr..", "rrdrrdrr", "..rddr..", ".rrrrrr.", "r.r..r.r",
+     "..r..r.."),
+    ("........", "........", "........", "........", "...r....", ".r....r.", ".rrdrrr.",
+     "rrddrddr"),
 )
 GROUND_COL = {"y": gfx.YELLOW, "k": 0x201000, "w": gfx.WHITE, "r": gfx.RED, "g": 0xA0A0B0,
               "m": gfx.MAGENTA, "o": gfx.ORANGE,
-              "s": 0xFFC8A0, "c": gfx.CYAN, "b": 0x4080FF}
+              "s": 0xFFC8A0, "c": gfx.CYAN, "b": 0x4080FF,
+              "d": 0xA00818}
 
 SAUCER_ART = (
     ("...cccc...", "..cwccwc..", ".mmmmmmmm.", "mymmymmymm", ".mmmmmmmm.", "..g....g.."),

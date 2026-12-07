@@ -103,9 +103,15 @@ class Game:
         return hud
 
     def add_score(self, n):
-        self.score += n
-        if self.score > self.hi:
-            self.hi = self.score
+        """Add n points; a negative n is a penalty (never below zero)."""
+        self.score = max(0, self.score + n)
+        hi = self.hi
+        if n < 0:      # the best shown is the saved one or the score as it is now
+            hi = max(self.store.get_hi(self.ID), self.score)
+        elif self.score > hi:
+            hi = self.score
+        if hi != self.hi:
+            self.hi = hi
             if self.hud:
                 self.hud.set_hi(self.hi)
         if self.hud:

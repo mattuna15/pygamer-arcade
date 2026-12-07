@@ -2,7 +2,7 @@
 import math
 import random
 from games.raider_data import (
-    SW, CITY, SHIP_W, SHIP_H, FUEL_MAX, FUEL_TANK, EMPTY, FUEL, SILO, GUN, FLYING, POINTS,
+    SW, TOP, SPLAT, PUDDLE, SPLAT_PENALTY, SPLAT_TIME, CITY, SHIP_W, SHIP_H, FUEL_MAX, FUEL_TANK, EMPTY, FUEL, SILO, GUN, FLYING, POINTS,
     MAX_GROUND, MAX_LASERS, MAX_BOMBS, MAX_SAUCERS, MAX_ESHOTS, MAX_BOOMS, BOSS_H,
     BOSS_STOP, BOSS_CORE_Y, BOSS_CORE_H, PERSON, WAVING, RESCUE_GROUP, RESCUE_BONUS, RESCUE_MAX,)
 
@@ -27,11 +27,17 @@ class Foes:
         return -1
 
     def _free_ground(self, i):
+        if i == self.splat_slot:
+            self.splat_slot = -1
+            self.splat_text.hidden = True
         self.g_kind[i] = EMPTY
         self.g_spr[i].hidden = True
 
     def _kill_ground(self, i):
         kind = self.g_kind[i]
+        if kind == PERSON:
+            self._splat(i)
+            return
         self._boom(self.g_x[i] + 4, int(self.g_y[i]) + 4)
         self._free_ground(i)
         self.add_score(POINTS[kind])
@@ -42,11 +48,14 @@ class Foes:
         else:
             self.sound.play("hit")
 
-    def _ground_hit(self, x0, y0, x1, y1):
-        """Index of the ground target overlapping the box, or -1. People are
-        not targets: weapons and the hull pass over them."""
+    def _ground_hit(self, x0, y0, x1, y1, people=False):
+        """Index of the ground target overlapping the box, or -1. Weapons pass
+        people=True; the hull does not, so flying into one is a rescue."""
         for i in range(MAX_GROUND):
-            if self.g_kind[i] and self.g_kind[i] != PERSON:
+            kind = self.g_kind[i]
+            if kind == PERSON and (not people or self.g_x[i] > SW - 20):
+                continue          # (just appeared: nobody could have seen them)
+            if kind and kind != SPLAT:
                 gx = self.g_x[i]
                 gy = int(self.g_y[i])
                 if x1 > gx and x0 < gx + 8 and y1 > gy and y0 < gy + 8:
@@ -82,6 +91,25 @@ class Foes:
             self.banner_t = 1.5
             self.sound.play("bonus")
 
+    # --- ... or to hit by mistake ---------------------------------------------------
+    def _splat(self, i):
+        """A person was shot or bombed. The splat stays in the person's slot,
+        so it scrolls with the ground."""
+        if self.splat_slot >= 0:
+            self._free_ground(self.splat_slot)
+        self.g_kind[i] = SPLAT
+        self.g_spr[i][0] = SPLAT
+        self.g_t[i] = SPLAT_TIME
+        self.splat_slot = i
+        self.splat_text.move(self._splat_x(i), max(TOP + 1, int(self.g_y[i]) - 10))
+        self.splat_text.hidden = False
+        self.add_score(-SPLAT_PENALTY)
+        self.sound.play("die")
+        self.lights.flash((255, 0, 0), 0.4)
+
+    def _splat_x(self, i):
+        return max(0, min(SW - 36, self.g_x[i] - 14))
+
     def _update_ground(self, dt):
         px = int(self.px)
         for i in range(MAX_GROUND):
@@ -89,7 +117,15 @@ class Foes:
             if not kind:
                 continue
             x = self.g_x[i]
-            if kind == PERSON:
+            if kind == SPLAT:
+                self.g_t[i] -= dt
+                if self.g_t[i] <= 0:
+                    self._free_ground(i)
+                    continue
+                if self.g_t[i] < SPLAT_TIME - 0.2 and self.g_spr[i][0] != PUDDLE:
+                    self.g_spr[i][0] = PUDDLE
+                self.splat_text.group.x = self._splat_x(i)
+            elif kind == PERSON:
                 self.g_t[i] += dt
                 frame = WAVING if int(self.g_t[i] * 3) & 1 else PERSON
                 if self.g_spr[i][0] != frame:

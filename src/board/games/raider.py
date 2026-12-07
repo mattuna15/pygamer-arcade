@@ -119,6 +119,11 @@ class Game(Land, Foes, Game):
         self.since_person = 0
         self.person_gap = 8          # columns until the first person
         self.level_next = False
+        self.splat_text = gfx.Text(0, 0, 6, gfx.RED)
+        self.splat_text.set("SPLAT!")
+        self.splat_text.hidden = True
+        root.append(self.splat_text.group)
+        self.splat_slot = -1
         self.stage_text = gfx.Text(SW - 4 * 6, 121, 4, gfx.GREY)
         root.append(self.stage_text.group)
         self.banner = gfx.Overlay([(13, gfx.YELLOW, 1), (17, gfx.WHITE, 1), (9, gfx.GREY, 1)])
@@ -228,7 +233,7 @@ class Game(Land, Foes, Game):
             # test the whole stretch swept this frame so nothing is skipped
             x1 = x + 8
             u = self._saucer_hit(x0, y - 1, x1, y + 2)
-            g = self._ground_hit(x0, y - 1, x1, y + 2)
+            g = self._ground_hit(x0, y - 1, x1, y + 2, True)
             if u >= 0:
                 self._kill_saucer(u)
                 self._free_laser(i)
@@ -264,7 +269,7 @@ class Game(Land, Foes, Game):
             x = int(self.b_x[i])
             y = int(self.b_y[i])
             u = self._saucer_hit(x, y, x + 3, y + 4)
-            g = self._ground_hit(x - 1, y, x + 4, y + 5)
+            g = self._ground_hit(x - 1, y, x + 4, y + 5, True)
             if u >= 0:
                 self._kill_saucer(u)
                 self._free_bomb(i)
@@ -278,7 +283,7 @@ class Game(Land, Foes, Game):
                 self._free_bomb(i)
             elif x >= SW or y + 3 >= self.floor_y(x + 1):
                 # the blast also takes out anything right next to it
-                g = self._ground_hit(x - 5, y - 4, x + 8, y + 8)
+                g = self._ground_hit(x - 5, y - 4, x + 8, y + 8, True)
                 if g >= 0:
                     self._kill_ground(g)
                 else:
