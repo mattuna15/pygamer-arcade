@@ -131,6 +131,7 @@ def _launch(arcade, mod, title):
     finally:
         m = game = None
         _unload()
+        arcade.sound.release()
         gc.collect()
 
 

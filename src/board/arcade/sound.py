@@ -31,13 +31,18 @@ class Sound:
         self._left = 0.0
         self._playing = False
         self._voice_file = None   # open while a spoken clip is playing
-        self._voice_buf = None
+        # made once at start-up: made during a game it would sit in the middle
+        # of memory afterwards and stop the next big game from loading
+        self._voice_buf = bytearray(VOICE_BUFFER)
+        if enabled:
+            self._init()      # likewise: set the audio up while memory is empty
 
     def _init(self):
         try:
             self._amp = digitalio.DigitalInOut(board.SPEAKER_ENABLE)
             self._amp.direction = digitalio.Direction.OUTPUT
             self._amp.value = False
+            import audiocore
             import audioio
             try:   # both headphone ears for speech (A1 is the right one)
                 self._audio = audioio.AudioOut(board.SPEAKER, right_channel=board.A1)
@@ -75,8 +80,6 @@ class Sound:
             self.hush()
             self._stop()
             import audiocore
-            if self._voice_buf is None:
-                self._voice_buf = bytearray(VOICE_BUFFER)
             self._voice_file = open(path, "rb")
             self._amp.value = True
             self._audio.play(audiocore.WaveFile(self._voice_file, self._voice_buf))
@@ -97,6 +100,19 @@ class Sound:
             self._ok = False
         self._voice_file.close()
         self._voice_file = None
+
+    def release(self):
+        """Stop all sound and free the effect samples. The menu calls this
+        after a game, so they do not stay scattered through memory."""
+        self.hush()
+        self._queue = []
+        self._left = 0.0
+        try:
+            if self._ok:
+                self._stop()
+        except Exception:
+            self._ok = False
+        self._cache = {}      # a new one: a cleared dict keeps its big table
 
     @property
     def speaking(self):
