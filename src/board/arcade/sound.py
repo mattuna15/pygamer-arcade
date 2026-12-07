@@ -17,6 +17,7 @@ EFFECTS = {
     "step0": ((90, 40),), "step1": ((80, 40),), "step2": ((70, 40),), "step3": ((60, 40),),
 }
 RATE = 16000
+VOICE_BUFFER = 1024   # bytes; speech is streamed from flash through this
 
 
 class Sound:
@@ -29,6 +30,8 @@ class Sound:
         self._queue = []
         self._left = 0.0
         self._playing = False
+        self._voice_file = None   # open while a spoken clip is playing
+        self._voice_buf = None
 
     def _init(self):
         try:
@@ -36,7 +39,10 @@ class Sound:
             self._amp.direction = digitalio.Direction.OUTPUT
             self._amp.value = False
             import audioio
-            self._audio = audioio.AudioOut(board.SPEAKER)
+            try:   # both headphone ears for speech (A1 is the right one)
+                self._audio = audioio.AudioOut(board.SPEAKER, right_channel=board.A1)
+            except Exception:
+                self._audio = audioio.AudioOut(board.SPEAKER)
             self._ok = True
         except Exception:
             self._ok = False
@@ -54,8 +60,50 @@ class Sound:
             self._cache[freq] = s
         return s
 
-    def play(self, name):
+    def say(self, path):
+        """Play a spoken WAV clip, streamed from the file. Effects are
+        skipped until it ends. Returns False if nothing could be played."""
         if not self.enabled or self._ok is False:
+            return False
+        if self._ok is None:
+            self._init()
+            if not self._ok:
+                return False
+        try:
+            self._queue = []
+            self._left = 0.0
+            self.hush()
+            self._stop()
+            import audiocore
+            if self._voice_buf is None:
+                self._voice_buf = bytearray(VOICE_BUFFER)
+            self._voice_file = open(path, "rb")
+            self._amp.value = True
+            self._audio.play(audiocore.WaveFile(self._voice_file, self._voice_buf))
+            self._playing = True
+            return True
+        except Exception as e:   # e.g. the clip is missing: effects still work
+            print("Voice:", repr(e))
+            self.hush()
+            return False
+
+    def hush(self):
+        """Cut off any speech and close its file."""
+        if self._voice_file is None:
+            return
+        try:
+            self._stop()
+        except Exception:
+            self._ok = False
+        self._voice_file.close()
+        self._voice_file = None
+
+    @property
+    def speaking(self):
+        return self._voice_file is not None
+
+    def play(self, name):
+        if not self.enabled or self._ok is False or self.speaking:
             return
         fx = EFFECTS.get(name)
         if fx:
@@ -65,6 +113,13 @@ class Sound:
     def update(self, dt):
         if not self.enabled or self._ok is False:
             return
+        if self._voice_file is not None:
+            try:
+                if self._audio.playing:
+                    return
+            except Exception:
+                pass
+            self.hush()
         if self._left > 0:
             self._left -= dt
             if self._left > 0:

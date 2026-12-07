@@ -148,7 +148,7 @@ def install():
     def mod(name, **attrs):
         m = types.ModuleType(name); m.__dict__.update(attrs); sys.modules[name] = m; return m
     disp = Display()
-    mod('board', DISPLAY=disp, BUTTON_CLOCK=1, BUTTON_OUT=2, BUTTON_LATCH=3, JOYSTICK_X='X', JOYSTICK_Y='Y', NEOPIXEL=4, SPEAKER=5, SPEAKER_ENABLE=6)
+    mod('board', DISPLAY=disp, BUTTON_CLOCK=1, BUTTON_OUT=2, BUTTON_LATCH=3, JOYSTICK_X='X', JOYSTICK_Y='Y', NEOPIXEL=4, SPEAKER=5, SPEAKER_ENABLE=6, A1=7)
     mod('displayio', Palette=Palette, Bitmap=Bitmap, Group=Group, TileGrid=TileGrid)
     mod('vectorio', Rectangle=Rectangle)
     mod('keypad', ShiftRegisterKeys=ShiftRegisterKeys)
@@ -158,9 +158,14 @@ def install():
     mod('digitalio', DigitalInOut=Pin, Direction=types.SimpleNamespace(OUTPUT=1))
     mod('neopixel_write', neopixel_write=lambda pin, buf: None)
     class AO:
-        def __init__(s, p): pass
-        def play(s, smp, loop=False): pass
-        def stop(s): pass
+        def __init__(s, p, right_channel=None): s.playing = False
+        def play(s, smp, loop=False): s.playing = True
+        def stop(s): s.playing = False
     mod('audioio', AudioOut=AO)
-    mod('audiocore', RawSample=lambda a, sample_rate=0: a)
+    def wave_file(f, buf=None):
+        import wave
+        w = wave.open(f)
+        assert (w.getnchannels(), w.getsampwidth(), w.getframerate()) == (2, 1, 8000)
+        return f
+    mod('audiocore', RawSample=lambda a, sample_rate=0: a, WaveFile=wave_file)
     return disp

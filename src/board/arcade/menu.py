@@ -24,6 +24,7 @@ GAMES = (
     ("rascal", "rascal", "ROAD RASCAL", "Drive, shoot, dock, repeat"),
     ("baron", "baron", "BLUE BARON", "Biplane ace over 1917"),
     ("busybar", "busybar", "BUSY BAR", "Pour pints, catch glasses"),
+    ("space", "space", "SPACE BATTLE", "Swooping alien squadrons"),
 )
 
 VISIBLE = 5   # rows that fit between the title and the tagline; the list scrolls
