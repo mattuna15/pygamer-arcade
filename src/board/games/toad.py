@@ -6,7 +6,6 @@ import displayio
 import vectorio
 from arcade import gfx
 from arcade.game import Game, Hud
-from arcade.inputs import A, B, SELECT
 from arcade.gfx import SpriteSheet
 
 CW = 10                  # cell width in pixels (16 columns)
@@ -262,6 +261,7 @@ class Game(Game):
     ID = "toad"
     TITLE = "TOAD CROSSING"
     FPS = 30
+    PROMPT_Y = 40
 
     def setup(self):
         root = self.root
@@ -494,12 +494,6 @@ class Game(Game):
                 self._show("LEVEL %d" % self.level)
                 self.state = "ready"
                 self.timer = 0.0
-        elif st == "over":
-            self.timer += dt
-            if self.timer > 0.8:
-                inp = self.input
-                if inp.pressed[A] or inp.pressed[B] or inp.pressed[SELECT]:
-                    self.quit()
 
     def _play(self, dt, edge):
         self.tleft -= dt

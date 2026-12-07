@@ -7,7 +7,7 @@ import displayio
 import vectorio
 from arcade import gfx
 from arcade.game import Game, Hud
-from arcade.inputs import A, B, SELECT
+from arcade.inputs import A
 from arcade.gfx import SpriteSheet
 
 SW = 160
@@ -115,6 +115,7 @@ class Game(Game):
     ID = "hopper"
     TITLE = "MOON HOPPER"
     FPS = 30
+    PROMPT_Y = 74
 
     def setup(self):
         root = self.root
@@ -293,9 +294,10 @@ class Game(Game):
         self._fuel_bar()
         self._readouts()
         self.banner.color(1, gfx.WHITE)
-        self.banner.set(title, "A: GO", cy=PANEL_Y)
+        self.banner.set(title, "A: THRUST", cy=PANEL_Y)
         self.state = "ready"
         self.timer = 0.0
+        self.wait_for_start()
 
     def _place(self, flame):
         s = self.lander
@@ -491,29 +493,25 @@ class Game(Game):
         self.finish(self.banner, cy=PANEL_Y)
 
     # --- main update --------------------------------------------------------------
+    def on_start(self):
+        self.banner.set("")
+        self.state = "fly"
+        self.sound.play("blip")
+
     def update(self, dt):
         st = self.state
-        inp = self.input
         if st == "fly":
             self._fly(dt)
             return
         self.timer += dt
-        if st == "ready":
-            if inp.pressed[A]:
-                self.banner.set("")
-                self.state = "fly"
-                self.sound.play("blip")
-        elif st == "boom":
+        if st == "boom":
             self._update_sparks(dt)
             if self.timer > 1.3:
                 self._after_boom()
         elif st == "lost":
-            if self.timer > 2.0 or (self.timer > 0.6 and inp.pressed[A]):
+            if self.timer > 2.0:
                 self._spawn("TRY AGAIN")
         elif st == "landed":
-            if self.timer > 2.5 or (self.timer > 0.8 and inp.pressed[A]):
+            if self.timer > 2.5:
                 self.level += 1
                 self._load_level()
-        elif st == "over":
-            if self.timer > 0.8 and (inp.pressed[A] or inp.pressed[B] or inp.pressed[SELECT]):
-                self.quit()

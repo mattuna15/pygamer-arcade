@@ -52,13 +52,13 @@ class Game(Land, Foes, War, Boss, Game):
     ID = "baron"
     TITLE = "BLUE BARON"
     FPS = 20
+    PROMPT_Y = 82
 
     def setup(self):
         gc.collect()
         self._build()
         gc.collect()
-        self.banner.set("THE BLUE BARON", "A:GUNS  B:ROLL", "SELECT:BOMB", "A: START",
-                        cy=BANNER_Y)
+        self.banner.set("THE BLUE BARON", "A:GUNS  B:ROLL", "SELECT:BOMB", cy=BANNER_Y)
         self.sound.play("start")
 
     def _build(self):
@@ -369,6 +369,9 @@ class Game(Land, Foes, War, Boss, Game):
         self._update_shots(dt)
         self._update_fx(dt)
 
+    def on_start(self):
+        self._start_stage()
+
     def update(self, dt):
         st = self.state
         inp = self.input
@@ -391,10 +394,6 @@ class Game(Land, Foes, War, Boss, Game):
                     self._stage_clear()
                 else:
                     self._director(dt)
-        elif st == "ready":
-            if inp.pressed[A]:
-                inp.pressed[A] = False
-                self._start_stage()
         elif st == "dying":
             self.timer += dt
             self._world(dt)
@@ -409,7 +408,3 @@ class Game(Land, Foes, War, Boss, Game):
             self._world(dt)
             if self.timer > 3.0:
                 self._next_stage()
-        elif st == "over":
-            self.timer += dt
-            if self.timer > 0.8 and (inp.pressed[A] or inp.pressed[B] or inp.pressed[SELECT]):
-                self.quit()

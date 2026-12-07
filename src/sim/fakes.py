@@ -136,6 +136,13 @@ class AnalogIn:
 def press(k): KEYQ.append(_Ev(k, True))
 def release(k): KEYQ.append(_Ev(k, False))
 
+def starting(g):
+    """Bots: press START (key 2) while a game waits on its start screen."""
+    if not g.at_start:
+        return False
+    press(2); release(2)
+    return True
+
 def install():
     _install_time()
     def mod(name, **attrs):

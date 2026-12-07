@@ -17,6 +17,7 @@ def hook(t):
     last[0]=t
     # bot: aim at nearest rock, fire, thrust sometimes
     fakes.KEYQ.clear()
+    if fakes.starting(g): return
     best=None;bd=1e9
     for k in range(3):
         for i in range(R.ROCK_POOL[k]):
@@ -37,7 +38,7 @@ def hook(t):
     for n,s in shots.items():
         if t>s and n not in taken:
             taken.add(n); fakes.save_png(fakes.render(g.root),SIM + '/shot_rocks_%s.png'%n)
-    if t>75 or g.state=='over' and g.timer>1:
+    if t>75 or g.ended and g._ended_t>1:
         print('done t=%.1f state=%s score=%d level=%d lives=%d'%(t,g.state,g.score,g.level,g.lives)); raise Done
 fakes.HOOK[0]=hook
 try: g.run()

@@ -6,7 +6,7 @@ import random
 import displayio
 from arcade import gfx
 from arcade.game import Game, Hud
-from arcade.inputs import A, B, SELECT
+from arcade.inputs import A, B
 from arcade.gfx import SpriteSheet
 
 SW, SH = 160, 128
@@ -388,10 +388,6 @@ class Game(Game):
             self._move_rocks(dt)
             self._update_bullets(dt)
             self._update_ufo(dt)
-            if self.timer > 0.8:
-                inp = self.input
-                if inp.pressed[A] or inp.pressed[B] or inp.pressed[SELECT]:
-                    self.quit()
         self._update_sparks(dt)
         if self.invuln > 0 and self.alive:
             self.invuln -= dt

@@ -44,8 +44,33 @@ Only built-in modules are used, so no `/lib` libraries are needed.
   zeppelins. Joystick flies, hold A for the guns, B: barrel roll to dodge,
   SELECT: drop a carried bomb. Shoot the yellow planes for power-ups.
 
-Controls: the joystick moves, A/B are the action buttons, START pauses, and
-SELECT in the menu cycles sound and LEDs. Sound is off by default.
+## Controls
+
+The buttons mean the same thing in every game. The joystick moves.
+
+| Where | START | SELECT | A | B |
+| --- | --- | --- | --- | --- |
+| Menu | play the highlighted game | cycle sound and LEDs | play | - |
+| Start screen | start | quit to the menu | - | - |
+| Playing | pause | the game's extra action | main action | second action |
+| Paused | resume | quit to the menu | - | - |
+| Game over | back to the menu | - | - | - |
+
+| Game | A | B | SELECT |
+| --- | --- | --- | --- |
+| Squid Squadron, Grub Garden | fire | fire | - |
+| Rock Ranger | fire | hyperspace | - |
+| Chomp Maze, Toad Crossing | - | - | - |
+| Brick Bonk | launch the ball | - | - |
+| Moon Hopper | thrust (or joystick up) | - | - |
+| Canyon Raider | laser | bomb | - |
+| Road Rascal | guns | special weapon | change gear |
+| The Blue Baron | guns | barrel roll | drop a bomb |
+
+Moon Hopper also waits for START before each new attempt and level.
+Sound is off by default.
+
+The framework (`arcade/game.py`) handles START; games only read A, B and SELECT.
 
 ## Deploy to the board
 
@@ -87,6 +112,7 @@ python src/sim/run_menu_scroll.py
 python src/sim/test_store.py
 python src/sim/test_scores.py
 python src/sim/test_unload.py
+python src/sim/test_buttons.py
 ```
 
 The `run_*` scripts play a game automatically and write PNG screenshots into

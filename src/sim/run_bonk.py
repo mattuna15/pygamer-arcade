@@ -58,7 +58,9 @@ def hook(t):
     st['frames'] += 1
     n = st['frames']
     check(g)
-    if n == 3: shot('ready')
+    if n == 3: shot('title')
+    if fakes.starting(g): return
+    if n == 6: shot('ready')
     if g.state == 'ready' and n % 20 == 0: fakes.press(A)
     # lose the first ball on purpose after a while
     live = [i for i in range(G.MAX_BALLS) if g.live[i]]
@@ -98,7 +100,7 @@ def hook(t):
         fakes.press(START); st['pause_at'] = n; shots.add('paused')
     if st.get('pause_at') and n == st['pause_at'] + 3:
         assert g.paused; shot('pause'); fakes.press(START)
-    if n > 4200 or (g.state == 'over' and g.timer > 0.5):
+    if n > 4200 or (g.ended and g._ended_t > 0.5):
         raise Done
 fakes.HOOK[0] = hook
 try: g.run()
@@ -121,13 +123,15 @@ fakes.save_png(fakes.render(g.root), SIM + '/shot_bonk_over.png')
 
 g.__class__._power = real_power
 
-# --- 4. A that resumes from pause must not launch the ball -----------------------
+# --- 4. only START resumes, and neither it nor an A while paused launches ----------
 g = G.Game(a); st = {'n': 0}
 def hook_p(t):
     st['n'] += 1; n = st['n']
-    if n == 3: fakes.press(START)
+    if fakes.starting(g): return
+    if n == 4: fakes.press(START)
     if n == 6: fakes.release(START); fakes.press(A)
-    if n == 10:
+    if n == 8: assert g.paused; fakes.release(A); fakes.press(START)
+    if n == 12:
         assert not g.paused and g.state == 'ready', (g.paused, g.state)
         raise Done
 fakes.HOOK[0] = hook_p

@@ -6,7 +6,7 @@ import displayio
 import vectorio
 from arcade import gfx
 from arcade.game import Game, Hud
-from arcade.inputs import A, B, SELECT
+from arcade.inputs import A, B
 from arcade.gfx import SpriteSheet
 
 SW, SH = 160, 128
@@ -92,6 +92,7 @@ class Game(Game):
     ID = "grub"
     TITLE = "GRUB GARDEN"
     FPS = 30
+    PROMPT_Y = 80
 
     def setup(self):
         root = self.root
@@ -726,10 +727,6 @@ class Game(Game):
             self.timer += dt
             self._move_segs(dt)
             self._update_spider(dt)
-            if self.timer > 0.8:
-                inp = self.input
-                if inp.pressed[A] or inp.pressed[B] or inp.pressed[SELECT]:
-                    self.quit()
         self._update_sparks(dt)
 
     def _game_over(self):

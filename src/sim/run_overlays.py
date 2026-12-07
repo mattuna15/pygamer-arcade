@@ -16,15 +16,16 @@ for name,mod in (('rocks',R),('inv',I)):
         t-=t0[0]
         if t>0.5 and 'r' not in st:
             st['r']=1; fakes.save_png(fakes.render(g.root),SIM + '/ov_%s_ready.png'%name)
-            fakes.KEYQ.clear(); fakes.press(START)
-        if t>1.0 and 'p' not in st:
-            st['p']=1
+            fakes.KEYQ.clear(); fakes.starting(g)      # begin
+        if t>1.0 and not st['p']:
+            st['p']=True; fakes.press(START)            # pause
         if t>1.2 and 'q' not in st:
             st['q']=1; fakes.save_png(fakes.render(g.root),SIM + '/ov_%s_pause.png'%name); raise Done
         if t>1.3: raise Done
     fakes.HOOK[0]=hook
     try: g.run()
     except Done: pass
+    fakes.HOOK[0]=None
 
 for name,mod in (('rocks',R),('inv',I)):
     a=Arcade(); g=mod.Game(a); g.setup(); g._game_over(); g.state='over'

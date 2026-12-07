@@ -8,7 +8,7 @@ import displayio
 import vectorio
 from arcade import gfx
 from arcade.game import Game, Hud
-from arcade.inputs import A, B, SELECT
+from arcade.inputs import SELECT
 from arcade.gfx import SpriteSheet
 from games.rascal_data import (
     SW, TOP, BOT, CW, OX, COLS, ROWS, CAR_W, CAR_H, PY_MIN, PY_MAX, PY_MID, GRASS_RGB,
@@ -28,6 +28,7 @@ class Game(Road, Cars, Gear, Game):
     ID = "rascal"
     TITLE = "ROAD RASCAL"
     FPS = 20               # scrolling redraws most of the screen
+    PROMPT_Y = 70
 
     def setup(self):
         root = self.root
@@ -160,7 +161,7 @@ class Game(Road, Cars, Gear, Game):
         self._place_player()
         self._show_weapon()
         self._draw_fuel()
-        self.banner.set("ROAD RASCAL", "A:GUNS SEL:GEAR", "A: START", cy=40)
+        self.banner.set("ROAD RASCAL", "A:GUNS B:SPECIAL", "SELECT:GEAR", cy=40)
         self.sound.play("start")
 
     def _pool(self, sheet, n):
@@ -363,6 +364,10 @@ class Game(Road, Cars, Gear, Game):
                 self.player[0] = frame
 
     # --- main update --------------------------------------------------------------------
+    def on_start(self):
+        self.banner.set("")
+        self.state = "play"
+
     def update(self, dt):
         st = self.state
         inp = self.input
@@ -397,11 +402,6 @@ class Game(Road, Cars, Gear, Game):
             if self.state == "play" and not self.docked:
                 self._burn(dt)
             self._draw_fuel()
-        elif st == "ready":
-            if inp.pressed[A]:
-                inp.pressed[A] = False
-                self.banner.set("")
-                self.state = "play"
         elif st == "dying":
             self.timer += dt
             self._update_booms(dt)
@@ -410,7 +410,3 @@ class Game(Road, Cars, Gear, Game):
                     self._game_over()
                 else:
                     self._respawn()
-        elif st == "over":
-            self.timer += dt
-            if self.timer > 0.8 and (inp.pressed[A] or inp.pressed[B] or inp.pressed[SELECT]):
-                self.quit()

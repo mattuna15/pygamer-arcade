@@ -84,7 +84,7 @@ def foe(g, kind=D.SCOUT, dx=0, dy=-40, mode=D.STRAIGHT, vy=0):
 # ------------------------------------------------------------------ scenarios
 def scenarios():
     g = G.Game(a); g.setup(); snap(g, 'ready')
-    fakes.press(A); fakes.release(A); a.input.update(DT); g.update(DT)
+    g.on_start()
     assert g.state == 'play' and g.banner.lines[1].text == 'WESTERN FRONT'
     snap(g, 'stage1')
 
@@ -304,8 +304,7 @@ def long_run():
             return
         st['last'] = t
         check(g)
-        if g.state == 'ready':
-            fakes.press(A); fakes.release(A)
+        if fakes.starting(g):
             return
         if g.state in ('play', 'clear'):
             bot(g)
@@ -320,7 +319,7 @@ def long_run():
         if busy > st['peak']:
             st['peak'] = busy
             if t > 8: snap(g, 'busy')
-        if t > 600 or (g.state == 'over' and g.timer > 1):
+        if t > 600 or (g.ended and g._ended_t > 1):
             print('t=%.0f state=%s score=%d stage=%d lives=%d kills=%d stages cleared at %s' % (
                 t, g.state, g.score, g.stage + 1, g.lives, g.kills, st['stages']))
             print('deaths=%d %s' % (len(st['deaths']), st['deaths']))

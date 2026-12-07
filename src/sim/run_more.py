@@ -22,6 +22,7 @@ except Done: pass
 # wave clear + level 2
 g = inv.Game(a); fired=[0]
 def hook2(t):
+    if fakes.starting(g): return
     if g.state=='play' and g.count>0 and fired[0]<2:
         for r in range(inv.ROWS):
             for c in range(inv.COLS):

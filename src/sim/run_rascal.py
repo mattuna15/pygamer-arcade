@@ -406,12 +406,9 @@ def gears():
     step(g, 40); assert g.state == 'play' and g.high == 0
     g = cruise(True, 1); g.invuln = 0.0; g.fuel = 0.01; step(g)
     assert g.state == 'dying' and g.high == 0
-    # not while in the van, nor on the title screen
+    # not while in the van
     g = fresh(); settle(g); g.docked = True; g.van = D.V_DOCKED; g.van_t = 5.0
     tap(g); assert g.high == 0
-    g = G.Game(a); g.setup(); fakes.press(SELECT); fakes.release(SELECT)
-    a.input.update(DT); g.update(DT)
-    assert g.high == 0 and g.state == 'ready'
     # paused, SELECT still quits and does not shift
     random.seed(1); fakes.KEYQ.clear(); fakes.JOY[0] = fakes.JOY[1] = 32768
     g = G.Game(a); n = [0]; last = [0.0]
@@ -419,7 +416,7 @@ def gears():
         if t - last[0] < DT * 0.9:
             return
         last[0] = t; n[0] += 1
-        if n[0] in (2, 5): key = A if n[0] == 2 else START
+        if n[0] in (2, 5): key = START          # begin, then pause
         elif n[0] == 8: key = SELECT
         else:
             assert n[0] < 20, 'did not quit'
@@ -483,8 +480,7 @@ def long_run():
             return
         st['last'] = t
         check(g)
-        if g.state == 'ready':
-            fakes.press(A); fakes.release(A)
+        if fakes.starting(g):
             return
         if g.state == 'play':
             bot(g)
@@ -498,7 +494,7 @@ def long_run():
         st['lives'] = g.lives
         if t > 30 and sum(1 for k in g.c_kind if k) >= 3 and 'busy' not in done:
             done.add('busy'); snap(g, 'busy')
-        if t > 300 or (g.state == 'over' and g.timer > 1):
+        if t > 300 or (g.ended and g._ended_t > 1):
             print('t=%.0f state=%s score=%d level=%d lives=%d kills=%d docks=%d weapons=%s fuel=%d' % (
                 t, g.state, g.score, g.level, g.lives, g.kills, st['docks'],
                 sorted(st['weapons']), g.fuel))

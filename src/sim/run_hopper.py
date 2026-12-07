@@ -96,9 +96,7 @@ def fly(g, mult, limit=4000):
     raise AssertionError('never came down')
 
 def go(g):
-    g.input.pressed[A] = True
-    g.update(DT)
-    g.input.pressed[A] = False
+    g.on_start()
     assert g.state == 'fly'
 
 total = {'landed': 0, 'boom': 0}
@@ -141,7 +139,10 @@ def hook(t):
     st['n'] += 1; n = st['n']
     ph = st['phase']
     if n == 3: shot('ready')
-    if g.state in ('ready', 'lost') and n % 30 == 0:
+    if ph == 'crash' and g.level == 2 and g.at_start: shot('level2')
+    if n % 30 == 0 and fakes.starting(g): return
+    if g.at_start: return
+    if g.state == 'lost' and n % 30 == 0:
         button(False); button(True); return
     if g.state == 'fly':
         if ph == 'land':
@@ -164,16 +165,16 @@ def hook(t):
     if g.state == 'landed':
         shot('landed')
         st['phase'] = 'crash'
-    if ph == 'crash' and g.level == 2 and g.state == 'ready': shot('level2')
     if g.state == 'boom' and g.timer > 0.3: shot('boom')
     if g.state == 'lost':
         shot('crashed')
         st['phase'] = 'dry'
     if g.state == 'over':
         shot('over')
-        if g.timer > 1.0: fakes.press(SELECT)
+        if g.timer > 1.0: fakes.press(START)
     assert n < 6000, (g.state, g.level, g.lives, st)
 
+a.input.held[A] = False          # the stress test above drives it directly
 fakes.HOOK[0] = hook
 g.run()
 fakes.HOOK[0] = None

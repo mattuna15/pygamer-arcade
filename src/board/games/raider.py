@@ -6,7 +6,7 @@
 import displayio
 from arcade import gfx
 from arcade.game import Game, Hud
-from arcade.inputs import A, B, SELECT
+from arcade.inputs import A, B
 from arcade.gfx import SpriteSheet
 from games.raider_data import (
     SW, TOP, BOT, CW, COLS, STEP, ROWS, TH, CAVERN, STAGE_NAMES, SHIP_W, SHIP_H, SHIP_SPEED,
@@ -166,7 +166,7 @@ class Game(Land, Foes, Game):
         self.state = "ready"
         self._place_ship()
         self._draw_fuel()
-        self.banner.set("CANYON RAIDER", "A:FIRE  B:BOMB", "A: LAUNCH", cy=34)
+        self.banner.set("CANYON RAIDER", "A:FIRE  B:BOMB", cy=34)
         self.sound.play("start")
 
     def _pool(self, sheet, n):
@@ -425,9 +425,17 @@ class Game(Land, Foes, Game):
             self._die("OUT OF FUEL")
 
     # --- main update ------------------------------------------------------------------
+    def wait_update(self, dt):
+        self._move_ship(dt)
+        self._check_ready()
+
+    def on_start(self):
+        self.banner.set("STAGE 1-1", STAGE_NAMES[CAVERN], cy=30)
+        self.banner_t = 1.6
+        self.state = "play"
+
     def update(self, dt):
         st = self.state
-        inp = self.input
         if st == "play":
             if self.banner_t > 0:
                 self.banner_t -= dt
@@ -451,14 +459,6 @@ class Game(Land, Foes, Game):
             if self.state == "play":
                 self._burn(dt)
             self._draw_fuel()
-        elif st == "ready":
-            self._move_ship(dt)
-            self._check_ready()
-            if inp.pressed[A]:
-                inp.pressed[A] = False
-                self.banner.set("STAGE 1-1", STAGE_NAMES[CAVERN], cy=30)
-                self.banner_t = 1.6
-                self.state = "play"
         elif st == "dying":
             self.timer += dt
             self._update_booms(dt)
@@ -474,10 +474,6 @@ class Game(Land, Foes, Game):
             self._update_booms(dt)
             if self.timer > 2.5:
                 self._next_loop()
-        elif st == "over":
-            self.timer += dt
-            if self.timer > 0.8 and (inp.pressed[A] or inp.pressed[B] or inp.pressed[SELECT]):
-                self.quit()
 
     def _check_ready(self):
         """While waiting, the ship can be flown but never crashes."""

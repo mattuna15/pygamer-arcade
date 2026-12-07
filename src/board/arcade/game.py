@@ -1,9 +1,9 @@
-# Base class for every game: frame timing, pause, HUD helpers.
+# Base class for every game: frame timing, start / pause / game over, HUD.
 import time
 import displayio
 import vectorio
 from . import gfx
-from .inputs import A, START, SELECT
+from .inputs import START, SELECT
 
 
 class FrameClock:
@@ -63,6 +63,8 @@ class Game:
     ID = "game"
     TITLE = "GAME"
     FPS = 30
+    PROMPT_Y = 100        # where the "START: PLAY" panel sits
+    OVER_HOLD = 0.8       # seconds before START can leave GAME OVER
 
     def __init__(self, arcade):
         self.arcade = arcade
@@ -74,6 +76,10 @@ class Game:
         self.root = displayio.Group()
         self.running = False
         self.paused = False
+        self.at_start = False    # waiting for START to begin
+        self.ended = False       # GAME OVER is showing
+        self._ended_t = 0.0
+        self._prompt = None
         # --- score handling is shared by every game (see add_score / finish) ---
         self.score = 0
         self.hi = self.store.get_hi(self.ID)   # best score saved so far
@@ -90,9 +96,27 @@ class Game:
     def teardown(self):
         pass
 
+    def on_start(self):
+        """START was pressed on the start screen."""
+        pass
+
+    def wait_update(self, dt):
+        """Called instead of update() while the start screen is up."""
+        pass
+
     # --- provided ---
     def quit(self):
         self.running = False
+
+    def wait_for_start(self):
+        """Hold the game until START (SELECT quits). Every game opens like
+        this; a game may call it again, e.g. before each new attempt."""
+        self.at_start = True
+        self._show_prompt("START: PLAY", "SELECT: QUIT", self.PROMPT_Y)
+
+    def _show_prompt(self, a, b, cy):
+        if self._prompt:
+            self._prompt.set(a, b, cy=cy)
 
     # --- scores: games only call attach_hud(), add_score() and finish() ---
     def attach_hud(self, hud):
@@ -138,17 +162,23 @@ class Game:
         (an Overlay whose 2nd line is at least 15 characters wide)."""
         newhi = self.commit_score()
         overlay.color(1, gfx.WHITE)
-        overlay.set("GAME OVER", "NEW HIGH SCORE!" if newhi else "A: MENU", cy=cy)
+        overlay.set("GAME OVER", "NEW HIGH SCORE!" if newhi else "START: MENU", cy=cy)
         if newhi:
             overlay.color(1, gfx.YELLOW)
+            self._show_prompt("START: MENU", "", cy + 25)
+        self.ended = True
+        self._ended_t = 0.0
         self.sound.play("over")
 
     def run(self):
         self.setup()
-        self._pause = gfx.Overlay([(6, gfx.YELLOW, 2), (9, gfx.WHITE, 1), (12, gfx.GREY, 1)])
-        self._pause.set("PAUSED", "A: RESUME", "SELECT: QUIT")
+        self._pause = gfx.Overlay([(6, gfx.YELLOW, 2), (13, gfx.WHITE, 1), (12, gfx.GREY, 1)])
+        self._pause.set("PAUSED", "START: RESUME", "SELECT: QUIT")
         self._pause.hidden = True
         self.root.append(self._pause.group)
+        self._prompt = gfx.Overlay([(12, gfx.WHITE, 1), (12, gfx.GREY, 1)])
+        self.root.append(self._prompt.group)
+        self.wait_for_start()
         self.screen.show(self.root)
         inp = self.input
         clock = FrameClock(self.FPS)
@@ -157,16 +187,30 @@ class Game:
             while self.running:
                 dt = clock.tick()
                 inp.update(dt)
-                if inp.pressed[START] or (self.paused and inp.pressed[A]):
-                    self.paused = not self.paused
-                    self._pause.hidden = not self.paused
-                    if not self.paused:
-                        inp.pressed[A] = False   # A that resumed is used up
-                if self.paused:
-                    if inp.pressed[SELECT]:
+                start = inp.pressed[START]
+                if self.ended:
+                    self._ended_t += dt
+                    if start and self._ended_t > self.OVER_HOLD:
                         self.running = False
+                    else:
+                        self.update(dt)      # the picture behind keeps moving
+                elif self.at_start:
+                    if start:
+                        self.at_start = False
+                        self._prompt.hidden = True
+                        self.on_start()
+                    elif inp.pressed[SELECT]:
+                        self.running = False
+                    else:
+                        self.wait_update(dt)
                 else:
-                    self.update(dt)
+                    if start:
+                        self.paused = not self.paused
+                        self._pause.hidden = not self.paused
+                    if not self.paused:
+                        self.update(dt)
+                    elif inp.pressed[SELECT]:
+                        self.running = False
                 self.sound.update(dt)
                 self.lights.update(dt)
                 self.screen.refresh()
