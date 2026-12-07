@@ -252,17 +252,16 @@ class Game(Game):
         prev = h[0]
         for x in range(SW):
             y = h[x]
-            # join to the previous column so steep slopes stay solid lines
-            lo = y if y < prev else prev + 1
-            hi = y if y > prev else prev - 1
-            if lo > y:
-                lo = y
-            if hi < y:
-                hi = y
-            for yy in range(lo, hi + 1):
-                bm[x, yy - TOP] = 1
+            # rubble first, so it never punches holes in the surface line
             for yy in range(y + 4 + (x * 7) % 5, BOTTOM, 7):
                 bm[x, yy - TOP] = 3
+            bm[x, y - TOP] = 1
+            # join steep slopes in whichever column is lower ground, so that no
+            # pixel sits above the height used for collisions
+            for yy in range(y + 1, prev):              # uphill: this column
+                bm[x, yy - TOP] = 1
+            for yy in range(prev + 1, y):              # downhill: the one before
+                bm[x - 1, yy - TOP] = 1
             prev = y
         for n, (px, w, mult, y) in enumerate(self.pads):
             for x in range(px, px + w):

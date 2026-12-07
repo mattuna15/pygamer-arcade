@@ -29,6 +29,14 @@ def check_terrain(g):
         assert all(g.height[x] == y for x in range(px - 1, px + w + 1))
         assert y + 3 + 7 <= G.BOTTOM
     assert all(G.TOP + 40 <= h < G.BOTTOM for h in g.height), (min(g.height), max(g.height))
+    # what you see is what you hit: the top lit pixel of a column is its height
+    solid = []
+    for x in range(G.SW):
+        lit = [y for y in range(G.FIELD_H) if g.ground[x, y] in (1, 2)]
+        assert lit and lit[0] + G.TOP == g.height[x], ('column', x, lit[:1], g.height[x] - G.TOP)
+        solid.append(lit)
+    for x in range(1, G.SW):          # and the surface line has no gaps
+        assert any(abs(i - j) <= 1 for i in solid[x - 1] for j in solid[x]), ('gap', x)
     # on every pad a centred, upright lander rests just clear and one pixel lower touches
     keep = (g.x, g.y, g.tilt)
     for px, w, mult, y in g.pads:
