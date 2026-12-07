@@ -154,6 +154,8 @@ class Game:
                 if inp.pressed[START] or (self.paused and inp.pressed[A]):
                     self.paused = not self.paused
                     self._pause.hidden = not self.paused
+                    if not self.paused:
+                        inp.pressed[A] = False   # A that resumed is used up
                 if self.paused:
                     if inp.pressed[SELECT]:
                         self.running = False

@@ -18,6 +18,22 @@ GAMES = (
     ("grub", "grub", "GRUB GARDEN", "Zap the wriggling grub"),
     ("chomp", "chomp", "CHOMP MAZE", "Gobble dots, dodge ghouls"),
     ("toad", "toad", "TOAD CROSSING", "Hop the road and river"),
+    ("bonk", "bonk", "BRICK BONK", "Bat the ball, smash walls"),
+)
+
+VISIBLE = 5   # rows that fit between the title and the tagline; the list scrolls
+
+UP_ART = (
+    "...#...",
+    "..###..",
+    ".#####.",
+    "#######",
+)
+DOWN_ART = (
+    "#######",
+    ".#####.",
+    "..###..",
+    "...#...",
 )
 
 
@@ -120,10 +136,17 @@ def main():
     sdicon.hidden = not store.on_sd
     root.append(sdicon)
     rows = []
-    for i in range(len(GAMES)):
-        t = gfx.Text(4, 26 + i * 12, 25, gfx.WHITE)
+    for i in range(min(VISIBLE, len(GAMES))):
+        t = gfx.Text(4, 26 + i * 12, 23, gfx.WHITE)
         root.append(t.group)
         rows.append(t)
+    # scroll arrows, shown only when there are more games above / below
+    arrows = []
+    for art, y in ((UP_ART, 27), (DOWN_ART, 26 + (len(rows) - 1) * 12 + 2)):
+        a = gfx.SpriteSheet([art], {"#": gfx.CYAN}).sprite(0, 149, y)
+        root.append(a)
+        arrows.append(a)
+    top = 0
     tag = gfx.Text.centred(88, 26, gfx.CYAN)
     root.append(tag.group)
     foot1 = gfx.Text.centred(102, 26, gfx.GREY)
@@ -134,16 +157,25 @@ def main():
     foot1.set("A: PLAY  UP/DOWN: CHOOSE")
 
     def redraw():
+        nonlocal top
         sdicon.hidden = not store.on_sd
-        for i, (m, gid, name, line) in enumerate(GAMES):
-            hi = store.get_hi(gid)
+        # move the window just enough to keep the cursor visible
+        if sel < top:
+            top = sel
+        elif sel >= top + len(rows):
+            top = sel - len(rows) + 1
+        arrows[0].hidden = top == 0
+        arrows[1].hidden = top + len(rows) >= len(GAMES)
+        for n, row in enumerate(rows):
+            i = top + n
+            m, gid, name, line = GAMES[i]
             mark = ">" if i == sel else " "
             if avail[i]:
-                rows[i].set("%s %-14s %05d" % (mark, name, hi))
-                rows[i].color(gfx.YELLOW if i == sel else gfx.WHITE)
+                row.set("%s %-14s %05d" % (mark, name, store.get_hi(gid)))
+                row.color(gfx.YELLOW if i == sel else gfx.WHITE)
             else:
-                rows[i].set("%s %-14s SOON " % (mark, name))
-                rows[i].color(gfx.YELLOW if i == sel else gfx.DARK)
+                row.set("%s %-14s SOON " % (mark, name))
+                row.color(gfx.YELLOW if i == sel else gfx.DARK)
         tag.set(GAMES[sel][3])
         foot2.set("SELECT: SOUND %s  LED %s" % ("ON" if store.sound else "OFF",
                                                  "ON" if store.lights else "OFF"))

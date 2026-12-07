@@ -52,8 +52,8 @@ sys.modules['storage'] = types.SimpleNamespace(VfsFat=lambda d: d, mount=mount, 
 
 from arcade.menu import Arcade
 from arcade.inputs import A, START, SELECT
-import games.invaders, games.rocks, games.grub
-GAMES = (games.invaders, games.rocks, games.grub)
+import games.invaders, games.rocks, games.grub, games.bonk
+GAMES = (games.invaders, games.rocks, games.grub, games.bonk)
 
 def disk(where):
     try:
