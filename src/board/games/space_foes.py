@@ -49,9 +49,9 @@ FLIGHTS = (
 def rules(stage):
     """(most divers, seconds between dives, dive seconds, bombs per dive,
     bomb speed)"""
-    return (min(1 + (stage + 1) // 2, 6), max(0.5, 2.4 - 0.18 * stage),
-            max(1.6, 3.2 - 0.14 * stage), min(1 + stage // 3, 3),
-            min(52 + 4 * stage, 100))
+    return (min(2 + (stage + 1) // 2, 7), max(0.35, 1.5 - 0.15 * stage),
+            max(1.4, 2.6 - 0.13 * stage), min(2 + stage // 3, 4),
+            min(68 + 5 * stage, 115))
 
 
 class Enemy:
@@ -246,9 +246,9 @@ class Fleet:
             elif s == ENTER:
                 e.t += dt / e.dur
                 e.curve(home_x, e.slot_y)
-                # from stage 4 they shoot as they arrive
-                if (self.stage >= 4 and 30 < e.y < 80
-                        and random.random() < dt * min(0.03 * self.stage, 0.4)):
+                # from stage 2 they shoot as they arrive
+                if (self.stage >= 2 and 30 < e.y < 80
+                        and random.random() < dt * min(0.08 * self.stage, 0.6)):
                     game.drop_bomb(e.x + 4, e.y + FH, self.rules[4])
                 if e.t >= 1.0:
                     e.state = FORM
@@ -262,7 +262,7 @@ class Fleet:
                 e.t += dt / e.dur
                 e.curve(e.end_x, 132)
                 # drop bombs on the way down
-                if e.bombs and e.y > 40 and e.y < 90 and random.random() < dt * 4:
+                if e.bombs and e.y > 40 and e.y < 90 and random.random() < dt * 6:
                     e.bombs -= 1
                     game.drop_bomb(e.x + 4, e.y + FH, self.rules[4])
                 if e.t >= 1.0:

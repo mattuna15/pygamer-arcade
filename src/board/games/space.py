@@ -43,7 +43,7 @@ FIRST_EXTRA = 10000
 EXTRA_EVERY = 30000
 RESCUE_BONUS = 1000
 SHOTS = 4                # two on screen alone, four as a pair
-BOMBS = 7
+BOMBS = 10
 BOOMS = 4
 STARS = 8
 VOICE_DIR = "/voice/"
@@ -364,7 +364,7 @@ class Game(Game):
         for b in self.bombs:
             if not b.on:
                 aim = (self.ship_x - x) * speed / max(SHIP_Y - y, 20)
-                b.start(x, y, min(max(aim, -30.0), 30.0), float(speed))
+                b.start(x, y, min(max(aim, -45.0), 45.0), float(speed))
                 return
 
     def _explode(self, x, y):

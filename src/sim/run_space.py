@@ -59,7 +59,11 @@ def formed(stage=2):
     g = fresh(stage)
     until(g, lambda: g.state == 'play')
     g.fleet.dive_t = 1e9
+    g.safe_t = 1e9                     # they shoot as they arrive
     until(g, lambda: all(e.state == F.FORM for e in g.fleet.all))
+    g.safe_t = 0.0
+    for shot in g.bombs:
+        shot.stop()
     return g
 
 
