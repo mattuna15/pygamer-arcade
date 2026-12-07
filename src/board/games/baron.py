@@ -9,12 +9,36 @@ from arcade import gfx
 from arcade.game import Game, Hud
 from arcade.inputs import A, B, SELECT
 from arcade.gfx import SpriteSheet
+
+
+def _load_art():
+    """Draw every bitmap, then throw the art module away."""
+    import games.baron_art as art
+    out = art.land_tiles() + art.sheets()
+    art = None
+    del sys.modules["games.baron_art"]
+    try:
+        delattr(sys.modules["games"], "baron_art")
+    except AttributeError:
+        pass
+    return out
+
+
+# Drawn first, while the most memory is free: the art is gone again before the
+# rest of the game is compiled. Compiling takes a lot of memory for a moment,
+# so tidy up before each part.
+gc.collect()
+_ART = _load_art()
 from games.baron_data import (SW, TOP, BOT, PW, PH, ENERGY, ROLL_TIME, MAX_ROLLS, EXTRA_LIFE,
                               FIRE_GAP, BARON_AT, BOSS_AFTER, STAGES, BARON, X_BOOM,
                               X_SMOKE, MAX_FOES, MAX_SHOTS, MARKED, SCOUT, STRAIGHT, EH)
+gc.collect()
 from games.baron_land import Land
+gc.collect()
 from games.baron_foes import Foes
+gc.collect()
 from games.baron_war import War
+gc.collect()
 from games.baron_boss import Boss
 
 NOTE_Y = TOP + 9
@@ -36,19 +60,8 @@ class Game(Land, Foes, War, Boss, Game):
         self.sound.play("start")
 
     def _build(self):
-        import games.baron_art as art
-        tiles, pal = art.land_tiles()
-        (player, foes, baron, gotha, zep, ground, fx, shots, pickups,
-         icon) = art.sheets()
-        # the art strings are not needed again: give their memory back
-        art = None
-        del sys.modules["games.baron_art"]
-        try:
-            delattr(sys.modules["games"], "baron_art")
-        except AttributeError:
-            pass
-        gc.collect()
-
+        (tiles, pal, player, foes, baron, gotha, zep, ground, fx, shots, pickups,
+         icon) = _ART
         root = self.root
         self.stage = 0
         self._init_land(tiles, pal, STAGES[0][1])

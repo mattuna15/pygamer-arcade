@@ -1,12 +1,16 @@
-# THE BLUE BARON, the art. Imported only while the game is being built, then
+# THE BLUE BARON, the art. Imported only while the game is being loaded, then
 # dropped from memory (see baron.py). All art is original.
 import displayio
 from arcade.gfx import SpriteSheet
 
+# Each picture is one long string, rows split by "/". That matters: CircuitPython
+# keeps every literal of 10 characters or fewer for good, even after the game is
+# unloaded, so short row strings would eat memory until the next reset.
 # Planes are symmetrical, so only the left half and the middle are drawn.
-def _mirror(rows):
+def _mirror(art):
+    """The full width rows of a half-drawn picture."""
     out = []
-    for r in rows:
+    for r in art.split("/"):
         s = r
         for i in range(len(r) - 2, -1, -1):
             s += r[i]
@@ -14,29 +18,21 @@ def _mirror(rows):
     return out
 
 
-_PLAYER = ("......gg", ".......k", "bbbbbbbb", "bbwbbbbb", "bwrwbbbb", "bbwbbbbb",
-           ".s....bb", "......bk", "......bk", "......bb", "...bbbbb", "....bbbb",
-           ".......b")
-_BANK = ("......gg", ".......k", "..bbbbbb", "..bwbbbb", "..wrwbbb", "..bwbbbb",
-         "...s..bb", "......bk", "......bk", "......bb", "....bbbb", ".....bbb",
-         ".......b")
-_KNIFE = (".......g", ".......k", "......bb", "......bb", "......sb", "......bb",
-          ".......b", ".......b", ".......b", ".......b", "......bb", "......bb",
-          ".......b")
+_PLAYER = ("......gg/.......k/bbbbbbbb/bbwbbbbb/bwrwbbbb/bbwbbbbb/.s....bb/......bk/......bk"
+           "/......bb/...bbbbb/....bbbb/.......b")
+_BANK = ("......gg/.......k/..bbbbbb/..bwbbbb/..wrwbbb/..bwbbbb/...s..bb/......bk/......bk"
+         "/......bb/....bbbb/.....bbb/.......b")
+_KNIFE = (".......g/.......k/......bb/......bb/......sb/......bb/.......b/.......b/.......b"
+          "/.......b/......bb/......bb/.......b")
 
 # enemies fly down the screen: tail at the top, nose and propeller at the bottom
-_SCOUT = ("......k", "....ggg", "......g", "......g", "ggggggk", "gkwkggk",
-          "ggggggg", "..s...g", "ggggggk", ".....kk", "....nnn")
-_TRIPE = ("....rrr", "......r", "..rrrrr", "......k", ".rrrrrr", ".....rk",
-          "rrrrrrr", "rwkwrrr", "rrrrrrr", ".....kk", "....nnn")
-_SEATER = ("...tttt", "......t", ".....tk", "......t", "ttttttt", "tkwkttt",
-           "ttttttt", "..s...t", "ttttttt", ".....kk", "....nnn")
-_BARON = ("......rrr", "........r", "....rrrrr", "........r", "..rrrrrrr", "..rwkwrrr",
-          "........k", "rrrrrrrrr", "rwkwrrrrr", "rrkrrrrrr", "........w", ".......kk",
-          ".....nnnn")
-_BARON_ROLL = ("........r", "........r", ".......rr", "........r", "......rrr",
-               "......rwr", "........k", ".....rrrr", ".....rkrr", ".....rrrr",
-               "........w", "........k", ".......nn")
+_SCOUT = ("......k/....ggg/......g/......g/ggggggk/gkwkggk/ggggggg/..s...g/ggggggk/.....kk/....nnn")
+_TRIPE = ("....rrr/......r/..rrrrr/......k/.rrrrrr/.....rk/rrrrrrr/rwkwrrr/rrrrrrr/.....kk/....nnn")
+_SEATER = ("...tttt/......t/.....tk/......t/ttttttt/tkwkttt/ttttttt/..s...t/ttttttt/.....kk/....nnn")
+_BARON = ("......rrr/........r/....rrrrr/........r/..rrrrrrr/..rwkwrrr/........k/rrrrrrrrr/"
+          "rwkwrrrrr/rrkrrrrrr/........w/.......kk/.....nnnn")
+_BARON_ROLL = ("........r/........r/.......rr/........r/......rrr/......rwr/........k/.....rrrr/"
+               ".....rkrr/.....rrrr/........w/........k/.......nn")
 _GOTHA = (
     "..................ddd.", "...................dd.", "...............ddddddd",
     ".....................d", ".....................d", "ddddddddddddddddddddkd",
@@ -101,16 +97,13 @@ _FX = (
 _FCOL = {"y": 0xFFE020, "o": 0xFF8010, "w": 0xFFFFFF, "r": 0xD02010, "k": 0x303030,
          "d": 0x707070}
 
-_SHOTS = (
-    ("y.....y", "y.....y", "w.....w", "w.....w", "o.....o", "......."),
-    ("...y...", "...y...", "...w...", "...w...", "...o...", "......."),
-    (".......", "..kkk..", ".koook.", ".kowok.", ".koook.", "..kkk.."),
-)
+_SHOTS = ("y.....y/y.....y/w.....w/w.....w/o.....o/.......",
+          "...y.../...y.../...w.../...w.../...o.../.......",
+          "......./..kkk../.koook./.kowok./.koook./..kkk..")
 _SCOL = {"y": 0xFFE020, "w": 0xFFFFFF, "o": 0xFF7010, "k": 0x201008}
 
 # pickups: a white disc with a letter
-_BADGE = ("..yyyyy..", ".ywwwwwy.", "ywwwwwwwy", "ywwwwwwwy", "ywwwwwwwy",
-          "ywwwwwwwy", "ywwwwwwwy", ".ywwwwwy.", "..yyyyy..")
+_BADGE = ("..yyyyy../.ywwwwwy./ywwwwwwwy/ywwwwwwwy/ywwwwwwwy/ywwwwwwwy/ywwwwwwwy/.ywwwwwy./..yyyyy..")
 _LETTERS = (".##/#../#.#/#.#/.##", ".##/#../.#./..#/##.", ".#./##./.#./.#./###",
             "##./#.#/##./#.#/##.", "##./#.#/##./##./#.#")
 _PCOL = {"y": 0xFFB000, "w": 0xFFF4D0, "#": 0xC01010}
@@ -191,7 +184,7 @@ def _zeppelin():
                 c = "k" if y in (24, 31) or out in (2, 5) else ("w" if out != 3 else "k")
             line += c
         rows.append(line)
-    return _mirror(rows)
+    return _mirror("/".join(rows))
 
 
 def _under(rows):
@@ -217,20 +210,19 @@ def sheets():
     foes = SpriteSheet([scout, tripe, [r.replace("r", "g") for r in tripe],
                         _mirror(_SEATER), [r.replace("g", "y") for r in scout], flash], _COL)
     baron = SpriteSheet([_mirror(_BARON), _mirror(_BARON_ROLL)], _COL)
-    gotha = SpriteSheet([_mirror(_GOTHA)], _COL)
+    gotha = SpriteSheet([_mirror("/".join(_GOTHA))], _COL)
     zep = SpriteSheet([_zeppelin()], _COL)
     ground = SpriteSheet([_GUN, _TENT, _FUEL, _BALLOON, _LOCO, _WAGON, _WRECK], _GCOL)
     fx = SpriteSheet(_FX, _FCOL)
-    shots = SpriteSheet(_SHOTS, _SCOL)
+    shots = SpriteSheet([f.split("/") for f in _SHOTS], _SCOL)
     badges = []
     for letter in _LETTERS:
-        art = [list(r) for r in _BADGE]
+        art = [list(r) for r in _BADGE.split("/")]
         for y, row in enumerate(letter.split("/")):
             for x, c in enumerate(row):
                 if c == "#":
                     art[y + 2][x + 3] = "#"
         badges.append(["".join(r) for r in art])
     pickups = SpriteSheet(badges, _PCOL)
-    icon = SpriteSheet([("...b...", "bbbbbbb", "bwbbbwb", "...b...", "...b...",
-                         "..bbb..")], _COL)
+    icon = SpriteSheet(["...b.../bbbbbbb/bwbbbwb/...b.../...b.../..bbb..".split("/")], _COL)
     return player, foes, baron, gotha, zep, ground, fx, shots, pickups, icon
