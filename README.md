@@ -1,0 +1,63 @@
+# Pixel Arcade for the Adafruit PyGamer
+
+Five small games written for the Adafruit PyGamer on CircuitPython 10.3.2.
+Only built-in modules are used, so no `/lib` libraries are needed.
+
+## Games
+
+- Squid Squadron
+- Rock Ranger
+- Grub Garden
+- Chomp Maze
+- Toad Crossing
+
+Controls: the joystick moves, A/B are the action buttons, START pauses, and
+SELECT in the menu cycles sound and LEDs. Sound is off by default.
+
+## Deploy to the board
+
+Copy the **contents** of `src/board/` to the root of the `CIRCUITPY` drive.
+Keep the `sd/` folder there: CircuitPython needs it to mount the SD card at
+`/sd`, where high scores are saved. Its only content is a short note.
+
+There is also a script that backs up the board's existing files first and never
+formats the drive:
+
+```powershell
+.\src\deploy.ps1 -Drive D:
+```
+
+The script copies `code.py`, `arcade/` and `games/` only, so create the empty
+`sd` folder on the drive yourself the first time.
+
+Without an SD card, scores can be saved to flash instead: add `-WithSaving`, or
+rename `boot_optional.py` to `boot.py` on the drive (read its comments first,
+because it makes the drive read-only to the PC).
+
+## Desktop simulator
+
+The simulator in `src/sim/` stands in for the CircuitPython modules, so it needs
+only Python 3. Run from the repository root:
+
+```powershell
+python src/sim/run_invaders.py bot 60
+python src/sim/run_rocks.py
+python src/sim/run_grub.py
+python src/sim/run_chomp.py
+python src/sim/run_toad.py
+python src/sim/run_menu.py sd
+python src/sim/test_store.py
+python src/sim/test_scores.py
+```
+
+The `run_*` scripts play a game automatically and write PNG screenshots into
+`src/sim/` (ignored by git). Nothing opens a window.
+
+## Layout
+
+- `src/board/code.py`: launcher entry point
+- `src/board/arcade/`: shared framework (graphics, input, sound, lights, score store, game base, menu)
+- `src/board/games/`: one module per game. To add a game, add a file and list it in `GAMES` in `arcade/menu.py`
+- `src/board/arcade/config.py`: settings, including `JOY_INVERT_X/Y` if the joystick feels backwards
+- `src/deploy.ps1`: copy to the board
+- `src/sim/`: desktop simulator and tests

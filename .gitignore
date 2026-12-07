@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.zip
+
+# simulator screenshots
+src/sim/*.png
+
+# board backups (deploy.ps1 writes these)
+drive_backup_*/
+
+# local hardware test scripts, not part of the arcade
+/code.py
+/speaker_diag.py
