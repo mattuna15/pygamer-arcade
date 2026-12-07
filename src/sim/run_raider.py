@@ -48,7 +48,22 @@ def check():
         assert 0 <= g.fh[i] <= G.UNITS and 0 <= g.fh[i] + g.fd[i] <= G.UNITS, (i, g.fh[i], g.fd[i])
         assert 0 <= g.ch[i] <= G.UNITS and 0 <= g.ch[i] + g.cd[i] <= G.UNITS, (i, g.ch[i], g.cd[i])
         assert g.fd[i] in (-1, 0, 1) and g.cd[i] in (-1, 0, 1)
-        assert 0 <= g.floor_tg[i] < G.TILES and 0 <= g.ceil_tg[i] < G.TILES
+        # what is drawn must match the heights used for collisions
+        for r in range(G.ROWS):
+            low = (G.ROWS - 1 - r) * G.CW; deep = r * G.CW
+            f, c = g.strips[G.ROWS + r][i], g.strips[r][i]
+            assert 0 <= f < G.TILES and 0 <= c < G.TILES
+            assert (f == G.T_EMPTY) == (max(g.fh[i], g.fh[i] + g.fd[i]) * G.STEP <= low), (i, r, f)
+            assert (c == G.T_EMPTY) == (max(g.ch[i], g.ch[i] + g.cd[i]) * G.STEP <= deep), (i, r, c)
+    for k in range(G.ROWS * 2):
+        tg = g.strips[k]
+        assert list(tg.tiles) == list(g.rows[k])
+        assert tg.hidden == (set(tg.tiles) == {G.T_EMPTY}), k
+        if g.moving[k]:
+            assert tg.x == -g.off, (k, tg.x, g.off)
+        elif not tg.hidden:
+            assert set(tg.tiles) == {G.T_FILL} and -G.CW <= tg.x <= 0, (k, tg.x)
+    st['moving'] = st.get('moving', 0) + sum(g.moving); st['frames'] = st.get('frames', 0) + 1
     for x in range(0, G.SW):
         gap = g.floor_y(x) - g.ceil_y(x)
         st['min_gap'] = min(st['min_gap'], gap)
@@ -124,6 +139,7 @@ def hook(t):
             t, g.state, g.score, g.loop, g.stage, g.lives, g.fuel, st['min_gap']))
         print('refuels=%d bomb_kills=%d deaths=%d %s' % (st['refuels'], st['bombkills'], len(st['deaths']), st['deaths']))
         print(sorted(ev))
+        print('strips redrawn per scroll: %.1f' % (st['moving'] / st['frames']))
         if not MORTAL:
             assert g.loop >= 1, 'never beat the base'
         assert st['min_gap'] >= G.SHIP_H + 8, st['min_gap']

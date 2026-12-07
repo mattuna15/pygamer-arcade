@@ -12,17 +12,23 @@ from arcade.gfx import SpriteSheet
 
 SW = 160
 TOP, BOT = 9, 119          # playfield between the black HUD strips
-CW = 8                     # terrain column width
+CW = 8                     # terrain column width (and tile size)
 COLS = SW // CW + 1        # one spare column for smooth scrolling
 STEP = 4                   # terrain height unit in pixels
 UNITS = 16                 # tallest floor / ceiling, in units
-TH = UNITS * STEP          # terrain tile height
+ROWS = UNITS * STEP // CW  # tile rows in the floor and in the ceiling
+TH = ROWS * CW
 
-# tile numbers: rock floor (height, slope), rock ceiling, then city blocks
-SLOPED = (UNITS + 1) * 3
-T_CEIL = SLOPED
-T_CITY = SLOPED * 2
-TILES = T_CITY + UNITS + 1
+# Terrain tiles (8x8). A surface tile is described by how far the solid part
+# reaches into the cell at its left and right edges. (8, 12) and (12, 8) are
+# full cells that carry the bottom of the edge line from the slope above.
+SURFACES = ((4, 4), (8, 8), (0, 4), (4, 8), (4, 0), (8, 4), (8, 12), (12, 8))
+T_EMPTY, T_FILL = 0, 1
+T_FLOOR = 2                         # floor surfaces
+T_CEIL = T_FLOOR + len(SURFACES)    # ceiling surfaces
+T_ROOF = T_CEIL + len(SURFACES)     # city roof: 4 px high, then 8 px high
+T_WINDOWS = T_ROOF + 2              # city wall: lit, then dark
+TILES = T_WINDOWS + 2
 
 CAVERN, CITY, MAZE, BASE = 0, 1, 2, 3
 STAGE_NAMES = ("THE CAVERNS", "NEON CITY", "TUNNEL MAZE", "THE BASE")
@@ -108,41 +114,42 @@ BOOM_COL = {"y": gfx.YELLOW, "o": gfx.ORANGE, "w": gfx.WHITE, "r": gfx.RED}
 
 
 def _terrain_bitmap():
-    """Every terrain tile side by side. Colours: 1 fill, 2 edge, 3 speckle
-    (four values keeps the bitmap at 2 bits a pixel). A rock column is `h` units tall at its left and slopes by one
-    unit up or down (or stays level) across its width."""
-    bm = displayio.Bitmap(CW * TILES, TH, 4)
-    for h in range(UNITS + 1):
-        for d in (-1, 0, 1):
-            tile = h * 3 + d + 1
-            for x in range(CW):
-                tall = min(TH, max(0, h * STEP + (d * (x + 1)) // 2))
-                floor_x = tile * CW + x
-                ceil_x = (T_CEIL + tile) * CW + x
-                for n in range(tall):          # n = pixels in from the surface
-                    if n < 2:
-                        c = 2
-                    elif (x * 3 + n * 5) % 17 == 0:
-                        c = 3
-                    else:
-                        c = 1
-                    bm[floor_x, TH - tall + n] = c
-                    bm[ceil_x, tall - 1 - n] = c
-        # city block: lit roof, dark left edge, rows of windows
-        tall = h * STEP
+    """The terrain tiles side by side. Colours: 1 fill, 2 edge, 3 speckle.
+    Kept tiny on purpose: one big bitmap does not fit in the board's memory."""
+    bm = displayio.Bitmap(CW * TILES, CW, 4)
+    speckle = ((1, 2), (5, 6), (6, 1))
+    for x in range(CW):
+        for y in range(CW):
+            bm[T_FILL * CW + x, y] = 3 if (x, y) in speckle else 1
+    for k, (left, right) in enumerate(SURFACES):
+        d = (right - left) // 4
         for x in range(CW):
-            bx = (T_CITY + h) * CW + x
-            for n in range(tall):
-                if n == 0:
-                    c = 2
-                elif x == 0:
-                    c = 3
-                elif x in (2, 5) and n % 6 in (3, 4):
-                    c = 2 if (h + x + n // 6) % 3 else 3
-                else:
-                    c = 1
-                bm[bx, TH - tall + n] = c
+            tall = left + (d * (x + 1)) // 2
+            for n in range(max(0, tall - CW), tall):   # n = depth in the rock
+                c = 2 if n < 2 else (3 if (x, n) in speckle else 1)
+                bm[(T_FLOOR + k) * CW + x, CW - tall + n] = c
+                bm[(T_CEIL + k) * CW + x, tall - 1 - n] = c
+    for x in range(CW):
+        for y in range(CW):
+            wall = 3 if x == 0 else 1          # dark joint between blocks
+            win = x in (2, 5) and 2 <= y <= 4
+            for k in range(2):
+                bm[(T_WINDOWS + k) * CW + x, y] = (2 if k == 0 else 3) if win else wall
+                tall = 4 if k == 0 else 8
+                n = y - (CW - tall)
+                if n >= 0:
+                    bm[(T_ROOF + k) * CW + x, y] = 2 if n == 0 else wall
     return bm
+
+
+def _rock_tile(left, right, surface_base):
+    """Tile for a cell the rock reaches `left` / `right` pixels into."""
+    top = max(left, right)
+    if top <= 0:
+        return T_EMPTY
+    if top > CW and (left, right) not in SURFACES:
+        return T_FILL
+    return surface_base + SURFACES.index((left, right))
 
 
 def _boss_art():
@@ -175,25 +182,32 @@ BOSS_COL = {"g": 0x9090A8, "d": 0x404058, "y": gfx.YELLOW, "r": gfx.RED, "w": gf
 class Game(Game):
     ID = "raider"
     TITLE = "CANYON RAIDER"
-    FPS = 30
+    FPS = 20               # scrolling redraws a lot of screen
 
     def setup(self):
         root = self.root
-        root.append(gfx.background(0x000008))
-        root.append(gfx.starfield(24, 11, 0x404060))
-
-        # terrain: two one-row tilegrids, scrolled by moving x and, every
-        # CW pixels, shifting the tile numbers left by one column
+        # No background layer: the display is black where nothing is drawn,
+        # and every extra full-screen layer costs frame rate while scrolling.
+        # Terrain is a stack of one-row tilegrids (ROWS for the ceiling, then
+        # ROWS for the floor). Redrawing is the slow part on this board, so
+        # empty strips are hidden, solid strips stay still and only strips
+        # with an edge or windows in them move.
         bm = _terrain_bitmap()
         pal = displayio.Palette(4)
         pal.make_transparent(0)
         self.rock = pal
-        self.ceil_tg = displayio.TileGrid(bm, pixel_shader=pal, width=COLS, height=1,
-                                          tile_width=CW, tile_height=TH, x=0, y=TOP)
-        self.floor_tg = displayio.TileGrid(bm, pixel_shader=pal, width=COLS, height=1,
-                                           tile_width=CW, tile_height=TH, x=0, y=BOT - TH)
-        root.append(self.ceil_tg)
-        root.append(self.floor_tg)
+        self.strips = []
+        self.rows = []                 # copy of each strip's tile numbers
+        ground = displayio.Group()
+        for k in range(ROWS * 2):
+            y = TOP + k * CW if k < ROWS else BOT - TH + (k - ROWS) * CW
+            tg = displayio.TileGrid(bm, pixel_shader=pal, width=COLS, height=1,
+                                    tile_width=CW, tile_height=CW, x=0, y=y)
+            ground.append(tg)
+            self.strips.append(tg)
+            self.rows.append(bytearray(COLS))
+        self.moving = bytearray(ROWS * 2)
+        root.append(ground)
 
         # ground objects (and launched missiles); positions are plain ints so
         # they stay locked to the terrain
@@ -288,6 +302,7 @@ class Game(Game):
         self._start_stage(CAVERN, announce=False)
         for i in range(COLS):
             self._set_column(i, 3, 0, 1, 0)
+        self._sort_strips()
         self.px = 24.0
         self.py = 60.0
         self.invuln = 0.0
@@ -332,20 +347,51 @@ class Game(Game):
             self.banner.set("STAGE %d-%d" % (self.loop + 1, stage + 1), STAGE_NAMES[stage], cy=30)
             self.banner_t = 1.6
 
+    def _set_tile(self, k, i, tile):
+        if self.rows[k][i] != tile:
+            self.rows[k][i] = tile
+            self.strips[k][i] = tile
+
     def _set_column(self, i, fh, fd, ch, cd, city=False):
         self.fh[i], self.fd[i], self.ch[i], self.cd[i] = fh, fd, ch, cd
-        self.floor_tg[i] = T_CITY + fh if city else fh * 3 + fd + 1
-        self.ceil_tg[i] = T_CEIL + ch * 3 + cd + 1
+        fl, fr = fh * STEP, (fh + fd) * STEP
+        cl, cr = ch * STEP, (ch + cd) * STEP
+        for r in range(ROWS):
+            deep = r * CW                    # ceiling: pixels above this cell
+            self._set_tile(r, i, _rock_tile(cl - deep, cr - deep, T_CEIL))
+            low = (ROWS - 1 - r) * CW        # floor: pixels below this cell
+            if not city:
+                tile = _rock_tile(fl - low, fr - low, T_FLOOR)
+            elif fl <= low:
+                tile = T_EMPTY
+            elif fl <= low + CW:
+                tile = T_ROOF + (fl - low) // 4 - 1
+            else:
+                tile = T_WINDOWS + (0 if (i * 7 + r * 5 + fh) % 3 else 1)
+            self._set_tile(ROWS + r, i, tile)
+
+    def _sort_strips(self):
+        """Decide which strips are hidden, still or moving."""
+        for k in range(ROWS * 2):
+            row = self.rows[k]
+            low, high = min(row), max(row)
+            self.strips[k].hidden = high == T_EMPTY
+            self.moving[k] = high != T_EMPTY and not (low == T_FILL and high == T_FILL)
 
     def _next_column(self):
         """Scroll the column data left one place and generate the new column."""
         fh, fd, ch, cd = self.fh, self.fd, self.ch, self.cd
-        ftg, ctg = self.floor_tg, self.ceil_tg
         for i in range(COLS - 1):
             j = i + 1
             fh[i], fd[i], ch[i], cd[i] = fh[j], fd[j], ch[j], cd[j]
-            ftg[i] = ftg[j]
-            ctg[i] = ctg[j]
+        for k in range(ROWS * 2):
+            row = self.rows[k]
+            tg = self.strips[k]
+            for i in range(COLS - 1):
+                v = row[i + 1]
+                if row[i] != v:
+                    row[i] = v
+                    tg[i] = v
 
         if not self.boss_on:
             self.stage_cols -= 1
@@ -364,7 +410,7 @@ class Game(Game):
         if stage == CITY:
             if self.city_left <= 0:
                 self.city_left = random.randint(2, 4)
-                self.city_h = random.randint(1, 11)
+                self.city_h = random.randint(2, 10)
             self.city_left -= 1
             nc = max(0, min(2, prev_c + random.choice((-1, 0, 0, 1))))
             if prev_c > 2:
@@ -379,15 +425,15 @@ class Game(Game):
                 self.target_n -= 1
                 if self.target_n <= 0:
                     self.target_n = random.randint(5, 10)
-                    self.target_f = random.randint(3, 14)
+                    self.target_f = random.randint(5, 12)
                 nf = prev_f + _toward(prev_f, self.target_f)
                 nc = prev_c + _toward(prev_c, limit - nf)
             else:
                 self.target_n -= 1
                 if self.target_n <= 0:
                     self.target_n = random.randint(3, 7)
-                    self.target_f = random.randint(1, 10)
-                    self.target_c = random.randint(0, 7)
+                    self.target_f = random.randint(2, 8)
+                    self.target_c = random.randint(1, 5)
                 # jagged: mostly head for the target, sometimes wobble
                 nf = prev_f + (_toward(prev_f, self.target_f) or random.choice((-1, 1)))
                 nc = prev_c + (_toward(prev_c, self.target_c) or random.choice((-1, 1)))
@@ -458,10 +504,15 @@ class Game(Game):
                 else:
                     self.g_spr[i].x = self.g_x[i]
         self.off += step
-        while self.off >= CW:
-            self.off -= CW
-            self._next_column()
-        self.floor_tg.x = self.ceil_tg.x = -self.off
+        if self.off >= CW:
+            while self.off >= CW:
+                self.off -= CW
+                self._next_column()
+            self._sort_strips()
+        x = -self.off
+        for k in range(ROWS * 2):
+            if self.moving[k]:
+                self.strips[k].x = x
         return step
 
     # --- ground objects ------------------------------------------------------------
@@ -516,7 +567,7 @@ class Game(Game):
             if kind == SILO:
                 ahead = x - px
                 if 0 < ahead < 80 and x < SW - 8:
-                    if random.random() < (0.9 + 0.3 * self.loop) * dt:
+                    if random.random() < (0.6 + 0.3 * self.loop) * dt:
                         self.g_kind[i] = FLYING
                         self.g_spr[i][0] = FLYING
                         self.g_t[i] = 20.0          # climb speed
