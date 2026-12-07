@@ -16,6 +16,7 @@ fakes.press(G.A)
 def hook(t):
     if t-last[0] < 0.033: return
     last[0]=t
+    if fakes.starting(g): return
     # bot: slide under the lowest grub segment, stay in the zone
     best=None
     for i in range(G.MAX_SEG):
@@ -27,12 +28,11 @@ def hook(t):
         if tx>g.px+2: fakes.JOY[0]=65535
         elif tx<g.px-2: fakes.JOY[0]=0
         if g.py < 112: fakes.JOY[1]=65535
-    if g.state=='over' and not a.input.held[G.A] and g.timer>0.1: pass
     stats['maxseg']=max(stats['maxseg'],g._segs_left())
     for n,s in shots.items():
         if t>s and n not in taken:
             taken.add(n); fakes.save_png(fakes.render(g.root),SIM + '/shot_grub_%s.png'%n)
-    if t>62 or (g.state=='over' and g.timer>1):
+    if t>62 or (g.ended and g._ended_t>1):
         print('done t=%.1f state=%s score=%d level=%d lives=%d segs=%d'%(t,g.state,g.score,g.level,g.lives,g._segs_left())); raise Done
 fakes.HOOK[0]=hook
 try: g.run()

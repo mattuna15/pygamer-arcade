@@ -124,8 +124,8 @@ def hook(t):
         return
     st['last'] = t
     check()
-    if g.state == 'ready':
-        if t > 0.4: shot('ready'); fakes.press(G.A)
+    if g.at_start:
+        if t > 0.4: shot('ready'); fakes.starting(g)
         return
     if g.state in ('play', 'clear'):
         autopilot()
@@ -159,7 +159,7 @@ def hook(t):
     if g.loop and g.state == 'play' and g.banner_t > 0: shot('loop2')
     if g.state == 'dying' and g.timer > 0.08:
         shot('crash' if g.banner.lines[0].text == 'CRASH!' else 'death')
-    if g.state == 'over' and g.timer > 0.5: shot('over')
+    if g.ended and g._ended_t > 0.5: shot('over')
     for key, nm in (('shotfuel', 'fuel_pickup'), ('shotbomb', 'bomb_hit')):
         if st.get(key):
             st[key] -= 1
@@ -167,7 +167,7 @@ def hook(t):
     if g.lives < st['lives']:
         st['deaths'].append((round(t, 1), g.stage, g.banner.lines[0].text))
     st['lives'] = g.lives
-    if (not MORTAL and g.loop >= 1 and g.stage >= 1) or t > 400 or (g.state == 'over' and g.timer > 1):
+    if (not MORTAL and g.loop >= 1 and g.stage >= 1) or t > 400 or (g.ended and g._ended_t > 1):
         print('t=%.0f state=%s score=%d loop=%d stage=%d lives=%d fuel=%d min_gap=%d' % (
             t, g.state, g.score, g.loop, g.stage, g.lives, g.fuel, st['min_gap']))
         print('refuels=%d bomb_kills=%d deaths=%d %s' % (st['refuels'], st['bombkills'], len(st['deaths']), st['deaths']))

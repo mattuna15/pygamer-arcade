@@ -79,6 +79,8 @@ def play(mod, script):
     n = [0]
     fakes.KEYQ.clear(); fakes.JOY[0] = fakes.JOY[1] = 32768
     def hook(t):
+        if fakes.starting(g):
+            return
         n[0] += 1
         script(g, n[0])
         if n[0] > 600: raise AssertionError('game did not end')
@@ -96,8 +98,8 @@ def ends_by_gameover(g, f):
     if f == 3:
         assert g.hud.score.text == 'SCORE 01234', g.hud.score.text
         g._game_over()
-    if f > 5 and g.state == 'over' and g.timer > 0.9 and f % 3 == 0:
-        fakes.press(A)
+    if f > 5 and g.ended and g._ended_t > 0.9 and f % 3 == 0:
+        fakes.press(START)
 
 def ends_by_pause(g, f):
     if f == 2: g.add_score(777)
@@ -139,7 +141,7 @@ for mod in GAMES:
     setup(True, True, {'hi': {gid: 5000}, 'sound': False, 'lights': True})
     g, a, _ = play(mod, ends_by_gameover)
     assert not g.new_hi and disk('sd')['hi'][gid] == 5000
-    assert g.banner.lines[1].text == 'A: MENU'
+    assert g.banner.lines[1].text == 'START: MENU'
     assert g.hi == 5000
     # 5. zero score saves nothing
     setup(True, True)

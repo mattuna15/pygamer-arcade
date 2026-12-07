@@ -37,6 +37,7 @@ def safe_at(row, x, tt):
 def hook(t):
     if t-last[0]<0.033: return
     last[0]=t
+    if fakes.starting(g): return
     if g.lives<st['lives']:
         st['deaths']+=1; st['lives']=g.lives; print('death t=%.1f row=%d x=%.0f'%(t,g.trow,g.tx), [round(v) for v in (g.lane_of[g.trow].xs if g.lane_of[g.trow] else [])], g.lane_of[g.trow].w if g.lane_of[g.trow] else 0); shot('death%d_%s'%(st['deaths'],'squash' if g.toad[0]==2 else 'splash'))
     if g.state=='play' and g.lives<2 and st['deaths']>=2:
@@ -47,7 +48,7 @@ def hook(t):
     if g.state=='clear': shot('clear')
     if g.state=='ready' and t<0.2: shot('ready')
     if g.fly_bay>=0: shot('fly')
-    if g.state=='over' and g.timer>0.3: shot('over')
+    if g.ended and g._ended_t>0.3: shot('over')
     fakes.JOY[0]=fakes.JOY[1]=32768
     tog[0]^=1
     if g.state=='play' and tog[0]:

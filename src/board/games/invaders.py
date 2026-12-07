@@ -4,7 +4,7 @@ import random
 import displayio
 from arcade import gfx
 from arcade.game import Game, Hud
-from arcade.inputs import A, B, SELECT
+from arcade.inputs import A, B
 from arcade.gfx import SpriteSheet, pad_art
 
 SW, SH = 160, 128
@@ -253,7 +253,6 @@ class Game(Game):
     # --- main update -------------------------------------------------------
     def update(self, dt):
         st = self.state
-        inp = self.input
         if st == "ready":
             self.timer += dt
             self._move_ship(dt)
@@ -291,13 +290,6 @@ class Game(Game):
                 self._show_banner("WAVE %d" % self.level)
                 self.state = "ready"
                 self.timer = 0.0
-        elif st == "over":
-            self.timer += dt
-            if self.timer > 0.8:
-                if inp.pressed[A]:
-                    self.quit()
-                if inp.pressed[B] or inp.pressed[SELECT]:
-                    self.quit()
         if getattr(self, "invuln", 0) > 0:
             self.invuln -= dt
             self.ship.hidden = (int(self.invuln * 10) % 2 == 0) and self.invuln > 0

@@ -21,6 +21,7 @@ maxt = float(sys.argv[2]) if len(sys.argv) > 2 else 120
 class Done(Exception): pass
 
 def bot(t):
+    if fakes.starting(g): return
     # chase the column of the lowest alien; always hold fire
     st = g
     sx = g.ship.x + 4
@@ -36,7 +37,7 @@ def bot(t):
         if t >= nt:
             fakes.save_png(fakes.render(g.root), SIM + '/shot_%s.png' % shots[nt])
             state['nextshot'].remove(nt)
-    if t > maxt or g.state == 'over' and g.timer > 1.0:
+    if t > maxt or g.ended and g._ended_t > 1.0:
         fakes.save_png(fakes.render(g.root), SIM + '/shot_end.png')
         print('end t=%.1f state=%s score=%d level=%d lives=%d count=%d' % (t, g.state, g.score, g.level, g.lives, g.count))
         raise Done

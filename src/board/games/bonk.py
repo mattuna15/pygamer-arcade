@@ -6,7 +6,7 @@ import random
 import displayio
 from arcade import gfx
 from arcade.game import Game, Hud
-from arcade.inputs import A, B, SELECT
+from arcade.inputs import A
 from arcade.gfx import SpriteSheet
 
 SW = 160
@@ -117,6 +117,7 @@ class Game(Game):
     ID = "bonk"
     TITLE = "BRICK BONK"
     FPS = 30
+    PROMPT_Y = 96
 
     def setup(self):
         root = self.root
@@ -475,6 +476,17 @@ class Game(Game):
         self.finish(self.banner, cy=PANEL_Y)
 
     # --- main update --------------------------------------------------------------
+    def wait_for_start(self):
+        super().wait_for_start()
+        self.banner.set("BRICK BONK", "A: LAUNCH BALL", cy=PANEL_Y - 14)
+
+    def wait_update(self, dt):
+        self._move_paddle(dt)
+        self._carry()
+
+    def on_start(self):
+        self.banner.set("READY", "A: LAUNCH", cy=PANEL_Y)
+
     def update(self, dt):
         st = self.state
         inp = self.input
@@ -499,7 +511,3 @@ class Game(Game):
                 self.level += 1
                 self._load_level()
                 self._serve("LEVEL %d" % self.level)
-        elif st == "over":
-            self.timer += dt
-            if self.timer > 0.8 and (inp.pressed[A] or inp.pressed[B] or inp.pressed[SELECT]):
-                self.quit()

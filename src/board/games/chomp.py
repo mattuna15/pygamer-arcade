@@ -6,7 +6,6 @@ import random
 import displayio
 from arcade import gfx
 from arcade.game import Game, Hud
-from arcade.inputs import A, B, SELECT
 from arcade.gfx import SpriteSheet
 
 # Each maze is 18 rows of the LEFT HALF (13 chars); the right half is mirrored.
@@ -167,6 +166,7 @@ class Game(Game):
     ID = "chomp"
     TITLE = "CHOMP MAZE"
     FPS = 30
+    PROMPT_Y = 50
 
     def setup(self):
         root = self.root
@@ -811,11 +811,5 @@ class Game(Game):
                 self._show_banner("LEVEL %d" % self.level)
                 self.state = "ready"
                 self.timer = 0.0
-        elif st == "over":
-            self.timer += dt
-            if self.timer > 0.8:
-                inp = self.input
-                if inp.pressed[A] or inp.pressed[B] or inp.pressed[SELECT]:
-                    self.quit()
         # power pellets blink
         self.pal[3] = gfx.WHITE if int(self.clock * 4) & 1 else 0x806040

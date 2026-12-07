@@ -6,6 +6,14 @@ from . import config
 
 B, A, START, SELECT = 0, 1, 2, 3
 
+# What the buttons mean, the same in every game:
+#   START   start, pause, resume, leave GAME OVER (all done by arcade/game.py)
+#   SELECT  quit to the menu from the start or pause screen; a game's extra
+#           action while playing
+#   A       the main action (and "choose" in the menu)
+#   B       the second action
+# Games read only A, B and (as an extra) SELECT; they never read START.
+
 
 class Input:
     def __init__(self):
@@ -91,6 +99,3 @@ class Input:
     @property
     def down(self):
         return self.dir[3]
-
-    def any_fire(self):
-        return self.pressed[A] or self.pressed[B]

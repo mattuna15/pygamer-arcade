@@ -88,7 +88,7 @@ def _error_screen(arcade, title, err):
             g.append(tx.group)
             y += 9
     tx = gfx.Text.centred(116, 20, gfx.GREY)
-    tx.set("PRESS A")
+    tx.set("PRESS A OR START")
     g.append(tx.group)
     arcade.screen.show(g)
     arcade.screen.refresh()
@@ -171,7 +171,7 @@ def main():
     foot3 = gfx.Text.centred(120, 26, gfx.ORANGE)
     for t in (foot1, foot2, foot3):
         root.append(t.group)
-    foot1.set("A: PLAY  UP/DOWN: CHOOSE")
+    foot1.set("A/START:PLAY  UP/DOWN:PICK")
 
     def redraw():
         nonlocal top
@@ -227,7 +227,7 @@ def main():
             store.save()
             arcade.sound.play("blip")
             redraw()
-        if inp.pressed[A] and avail[sel]:
+        if (inp.pressed[A] or inp.pressed[START]) and avail[sel]:
             arcade.sound.play("start")
             _launch(arcade, GAMES[sel][0], GAMES[sel][2])
             avail = _available()

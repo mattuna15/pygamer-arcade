@@ -49,9 +49,9 @@ cache={'t':0,'d':None,'tile':None}
 def hook(t):
     if t-last[0] < 0.033: return
     last[0]=t
+    if fakes.starting(g): return
     if g.lives<st['lives']: st['deaths']+=1; st['lives']=g.lives; shot('death%d'%st['deaths'])
     st['maxlvl']=max(st['maxlvl'],g.level)
-    if g.state=='ready' and t<0.2: fakes.press(G.A)
     if FAST and g.state=='play' and g.dots_left>6 and t>2:
         for i in range(G.COLS*G.ROWS):
             if g.dots[i]==1 and g.dots_left>6:
@@ -75,7 +75,7 @@ def hook(t):
         elif d==0: fakes.JOY[1]=0
         else: fakes.JOY[1]=65535
     if t in ev: pass
-    if t>(60 if FAST else 90) or (g.state=='over' and g.timer>1):
+    if t>(60 if FAST else 90) or (g.ended and g._ended_t>1):
         print('done t=%.1f state=%s score=%d level=%d lives=%d dots=%d deaths=%d maxlvl=%d'%(t,g.state,g.score,g.level,g.lives,g.dots_left,st['deaths'],st['maxlvl'])); print(sorted(ev)); raise Done
 fakes.HOOK[0]=hook
 try: g.run()
