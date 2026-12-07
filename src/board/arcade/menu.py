@@ -23,6 +23,7 @@ GAMES = (
     ("raider", "raider", "CANYON RAIDER", "Fly caves, wreck the base"),
     ("rascal", "rascal", "ROAD RASCAL", "Drive, shoot, dock, repeat"),
     ("baron", "baron", "BLUE BARON", "Biplane ace over 1917"),
+    ("busybar", "busybar", "BUSY BAR", "Pour pints, catch glasses"),
 )
 
 VISIBLE = 5   # rows that fit between the title and the tagline; the list scrolls
