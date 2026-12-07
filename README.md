@@ -5,18 +5,44 @@ Only built-in modules are used, so no `/lib` libraries are needed.
 
 ## Games
 
-- Squid Squadron
-- Rock Ranger
-- Grub Garden
-- Chomp Maze
-- Toad Crossing
-- Brick Bonk
-- Canyon Raider (A: laser, B: bomb; shoot fuel tanks to refuel; fly into people to rescue them, and do not shoot them)
-- Road Rascal (joystick steers and sets speed, A: guns, B: special weapon;
-  drive up the back of the weapons van for the next upgrade)
-- The Blue Baron (a 1917 biplane shooter: joystick flies, hold A for the guns,
-  B: barrel roll to dodge, SELECT: drop a carried bomb; shoot the yellow
-  planes for power-ups)
+- **Squid Squadron**: a nod to Space Invaders. A gloopy fleet of jellies,
+  beetles and blobs is marching down, and only you can send it packing.
+  Joystick moves, hold A or B to fire. Duck behind the crumbling shields and
+  pot the saucer overhead for mystery points.
+- **Rock Ranger**: a nod to Asteroids. Blast the big tumbling rocks into
+  smaller ones and watch out for visiting saucers. Joystick left/right turns,
+  up thrusts, hold A to fire, B: hyperspace (handy, but risky!).
+- **Grub Garden**: a nod to Centipede. A wriggling grub is winding its way down
+  through the mushrooms, with spiders and fleas joining in. Joystick moves
+  around the bottom of the garden, hold A or B to fire, and shoot mushrooms to
+  clear a path.
+- **Chomp Maze**: a nod to Pac-Man. Gobble every dot while four ghouls haunt
+  the maze. Joystick steers (push early and the turn waits for the next
+  corner). Big pellets turn the ghouls blue so you can gobble them back, and
+  bonus fruit pops up now and then.
+- **Toad Crossing**: a nod to Frogger. Hop across the busy road, ride the logs
+  and turtles over the river and fill all five home bays before time runs out.
+  One push of the joystick is one hop. Some turtles dive, and a tasty fly is
+  worth extra.
+- **Brick Bonk**: a nod to Breakout. Bat the ball and knock down the wall.
+  Joystick moves the bat (push further to go faster), A: launch. Catch the
+  falling capsules for a wide bat, multi-ball or a slow ball.
+- **Moon Hopper**: a nod to Lunar Lander. Set your lander down gently and
+  upright on a pad, where the narrower pads pay more. Joystick left/right
+  tilts, up or A: thrust. Watch your fuel, and the wind on later levels.
+- **Canyon Raider**: a nod to Scramble. Fly through the caverns, a neon city
+  and a tunnel maze, then wreck the base. Joystick flies, hold A for the laser,
+  B: bomb. Shoot fuel tanks to refuel, and fly into people to rescue them (do
+  not shoot them!).
+- **Road Rascal**: a nod to Spy Hunter. Race down a winding road, seeing off
+  the road bullies but leaving the innocent motorists alone. Joystick steers
+  and sets speed, hold A for the guns, B: special weapon, SELECT: change
+  between low and high gear. Drive up the back of the weapons van for the next
+  upgrade: oil slick, smoke screen, missiles or armour plate.
+- **The Blue Baron**: a nod to 1942, moved back to 1917. Take your biplane over
+  the front, tussle with the Red Baron and bring down the big bombers and
+  zeppelins. Joystick flies, hold A for the guns, B: barrel roll to dodge,
+  SELECT: drop a carried bomb. Shoot the yellow planes for power-ups.
 
 Controls: the joystick moves, A/B are the action buttons, START pauses, and
 SELECT in the menu cycles sound and LEDs. Sound is off by default.
