@@ -51,7 +51,7 @@ class Cars:
         self.c_spr[i].hidden = True
 
     def _spawn_traffic(self, dt):
-        self.car_t -= dt
+        self.car_t -= dt * self._pace()
         if self.car_t > 0 or self.van != V_NONE:
             return
         level = self.level
@@ -98,7 +98,7 @@ class Cars:
 
     def _spawn_items(self, dt):
         self.fuel_t -= dt
-        self.hazard_t -= dt
+        self.hazard_t -= dt * self._pace()
         if self.fuel_t <= 0:
             self.fuel_t = 6.0 if self.fuel < 45 else 10.0
             self._drop_ahead(I_FUEL)
@@ -227,7 +227,8 @@ class Cars:
             self.c_s[i] >= self._windup(kind)
 
     def _windup(self, kind):
-        return max(0.45, WINDUP[kind] - 0.05 * self.level)
+        t = max(0.45, WINDUP[kind] - 0.05 * self.level)
+        return t * 0.8 if self.high else t      # high gear: they strike sooner
 
     def _think(self, i, dt, x, y, px, py):
         """Enemies close in alongside the player, then attack: hogs and the
@@ -331,7 +332,9 @@ class Cars:
             dx = self.c_x[i] - px
             dy = self.c_y[i] - py
             attack = self._attacking(i)
-            beside = -9 < dy < 9
+            # closing very fast on its tail is a rear-end, however far in we got
+            beside = -9 < dy < 9 and not (
+                dy < 0 and -6 < dx < 6 and self.speed - self.c_v[i] > 70.0)
             # the black car's blades reach further than its body
             reach = CAR_W + 2 if attack and beside and kind == SLASHER else CAR_W - 1
             if not (-reach < dx < reach and -CAR_H + 1 < dy < CAR_H - 1):

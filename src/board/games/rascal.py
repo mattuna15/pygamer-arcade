@@ -1,6 +1,7 @@
 # ROAD RASCAL - top-down road combat with a weapons van (original art).
 # Joystick: steer, up to speed up, down to brake.  A: machine guns (hold).
-# B: special weapon.  START: pause.  Drive up the back of the van to dock.
+# B: special weapon.  SELECT: change gear (low / high).  START: pause.
+# Drive up the back of the van to dock.
 # Part 5 of 5 (the others are rascal_data, _road, _cars and _gear).
 import random
 import displayio
@@ -13,7 +14,8 @@ from games.rascal_data import (
     SW, TOP, BOT, CW, OX, COLS, ROWS, CAR_W, CAR_H, PY_MIN, PY_MAX, PY_MID, GRASS_RGB,
     MAX_CARS, MAX_ITEMS, MAX_BULLETS, MAX_MISSILES, MAX_BOOMS, F_PLAYER, F_SHIELD,
     F_MISSILE, W_NONE, V_NONE, FREE_TIME, FUEL_MAX, FUEL_BURN, FUEL_BAR_W, EXTRA_LIFE,
-    DIST_STEP, LEVEL_PX, CAR_ART, CAR_COL, ITEM_ART, ITEM_COL, ICON_ART, VAN_COL,
+    DIST_STEP, LEVEL_PX, CRUISE, CRUISE_MAX, BOOST, BRAKE, STEER, GRIP, DIST_POINTS,
+    GEAR_RGB, PACE_SPEED, PACE_MAX, CAR_ART, CAR_COL, ITEM_ART, ITEM_COL, ICON_ART, VAN_COL,
     ROAD_COL, van_art, road_bitmap,)
 from games.rascal_road import Road
 from games.rascal_cars import Cars
@@ -101,6 +103,14 @@ class Game(Road, Cars, Gear, Game):
         root.append(self.fuel_bar)
         self.weapon_text = gfx.Text(SW - 6 * 6, 121, 6, gfx.GREY)
         root.append(self.weapon_text.group)
+        # gear box in the top strip, between the score and the hi-score
+        self.gear_pal = displayio.Palette(1)
+        self.gear_pal[0] = GEAR_RGB[0]
+        root.append(vectorio.Rectangle(pixel_shader=self.gear_pal, width=17, height=9,
+                                       x=80, y=0))
+        self.gear_text = gfx.Text(83, 1, 2, gfx.BLACK)
+        self.gear_text.set("LO")
+        root.append(self.gear_text.group)
         self.note = gfx.Overlay([(15, gfx.YELLOW, 1)], border=gfx.GREY, pad=1)
         root.append(self.note.group)
         self.banner = gfx.Overlay([(13, gfx.YELLOW, 1), (17, gfx.WHITE, 1), (13, gfx.GREY, 1)])
@@ -111,6 +121,9 @@ class Game(Road, Cars, Gear, Game):
         self.hud.set_lives(self.lives)
         self.kills = 0
         self.speed = 0.0
+        self.high = 0              # gear: 0 low, 1 high
+        self.shift_t = 0.0         # time the gear box keeps flashing
+        self.steer_v = 0.0
         self.dist = 0              # pixels driven
         self.dist_acc = 0
         self.fuel = FUEL_MAX
@@ -147,7 +160,7 @@ class Game(Road, Cars, Gear, Game):
         self._place_player()
         self._show_weapon()
         self._draw_fuel()
-        self.banner.set("ROAD RASCAL", "A:GUNS B:SPECIAL", "A: START", cy=40)
+        self.banner.set("ROAD RASCAL", "A:GUNS SEL:GEAR", "A: START", cy=40)
         self.sound.play("start")
 
     def _pool(self, sheet, n):
@@ -188,6 +201,28 @@ class Game(Road, Cars, Gear, Game):
                 self.free_shown = secs
                 self.note.set("FREE PLAY %d" % secs, cy=NOTE_Y)
 
+    # --- gears -------------------------------------------------------------------
+    def _shift(self, high):
+        if high == self.high:
+            return
+        self.high = high
+        self.gear_text.set("HI" if high else "LO")
+        self.gear_pal[0] = gfx.WHITE
+        self.shift_t = 0.5
+        self.lights.flash((255, 120, 0) if high else (0, 200, 0), 0.2)
+
+    def _blink_gear(self, dt):
+        if self.shift_t > 0:
+            self.shift_t -= dt
+            white = self.shift_t > 0 and int(self.shift_t * 10) & 1
+            colour = gfx.WHITE if white else GEAR_RGB[self.high]
+            if self.gear_pal[0] != colour:
+                self.gear_pal[0] = colour
+
+    def _pace(self):
+        """How much faster than usual things come up the road."""
+        return max(1.0, min(self.speed / PACE_SPEED, PACE_MAX))
+
     # --- the player's car --------------------------------------------------------
     def _place_player(self):
         self.player.x = int(self.px)
@@ -195,9 +230,10 @@ class Game(Road, Cars, Gear, Game):
 
     def _steer(self, dt):
         inp = self.input
-        cruise = min(62.0 + 6.0 * self.level, 92.0)
+        gear = self.high
+        cruise = min(CRUISE[gear] + 4.0 * self.level, CRUISE_MAX[gear])
         up = -inp.y                            # joystick up is negative
-        want = cruise + up * (34.0 if up > 0 else 30.0)
+        want = cruise + up * (BOOST[gear] if up > 0 else BRAKE[gear])
         if self.grass_t > 0:
             want = 34.0
         gap = want - self.speed
@@ -205,7 +241,9 @@ class Game(Road, Cars, Gear, Game):
         want_y = PY_MID - up * ((PY_MID - PY_MIN) if up > 0 else (PY_MAX - PY_MID))
         move = 30.0 * dt
         self.py += max(-move, min(want_y - self.py, move))
-        vx = inp.x * 62.0
+        grip = GRIP[gear] * dt
+        self.steer_v += max(-grip, min(inp.x * STEER[gear] - self.steer_v, grip))
+        vx = self.steer_v
         if self.skid_t > 0:
             self.skid_t -= dt
             vx = vx * 0.25 + self.skid_v
@@ -246,6 +284,8 @@ class Game(Road, Cars, Gear, Game):
         self.player.hidden = True
         self.state = "dying"
         self.timer = 0.0
+        self._shift(0)             # every wreck puts you back in low
+        self.steer_v = 0.0
         if free:
             line = "FREE PLAY"
         else:
@@ -306,7 +346,7 @@ class Game(Road, Cars, Gear, Game):
         self.dist_acc += step
         if self.dist_acc >= DIST_STEP:
             self.dist_acc -= DIST_STEP
-            self.add_score(10)
+            self.add_score(DIST_POINTS[self.high])
             self.level = min(8, self.dist // LEVEL_PX)
 
     def _protection(self, dt):
@@ -326,7 +366,10 @@ class Game(Road, Cars, Gear, Game):
     def update(self, dt):
         st = self.state
         inp = self.input
+        self._blink_gear(dt)
         if st == "play":
+            if inp.pressed[SELECT] and not self.docked:
+                self._shift(1 - self.high)
             self._notes(dt)
             self._protection(dt)
             if self.docked:

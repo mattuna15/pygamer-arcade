@@ -10,7 +10,7 @@ from arcade import config; config.SAVE_FILE = os.path.join(TMP, 'arcade_save.jso
 import fakes
 disp = fakes.install()
 from arcade.menu import Arcade
-from arcade.inputs import A, B
+from arcade.inputs import A, B, START, SELECT
 import games.rascal as G
 import games.rascal_data as D
 
@@ -345,8 +345,95 @@ def scenarios():
     g = G.Game(a); g.setup(); snap(g, 'ready')
     print('scenarios OK')
 
+# ------------------------------------------------------------------ gears
+def tap(g, key=SELECT):
+    fakes.press(key); fakes.release(key); step(g)
+
+def cruise(high, secs, y=0, level=0):
+    g = fresh(); settle(g); g.invuln = 1e9
+    if high: tap(g)
+    for _ in range(int(secs / DT)):
+        g.level = level; step(g, 1, y=y)
+    return g
+
+def gears():
+    g = fresh(); settle(g)
+    assert g.high == 0 and g.gear_text.text == 'LO'
+    snap(g, 'gear_lo')
+    v = g.speed
+    tap(g)
+    assert g.high == 1 and g.gear_text.text == 'HI' and g.shift_t > 0
+    assert v < g.speed < v + 5, ('no jump in speed', v, g.speed)
+    # only the press shifts: holding the button does nothing more
+    fakes.press(SELECT); step(g, 1); step(g, 20); fakes.release(SELECT); step(g)
+    assert g.high == 0
+    tap(g); step(g, 30)
+    assert g.high == 1 and g.shift_t <= 0 and g.gear_pal[0] == D.GEAR_RGB[1]
+    snap(g, 'gear_hi')
+    # top and cruising speeds
+    for level in (0, 8):
+        lo, hi = cruise(False, 4, level=level), cruise(True, 4, level=level)
+        assert hi.speed > lo.speed + 35, (level, lo.speed, hi.speed)
+        lo, hi = cruise(False, 4, -1, level), cruise(True, 4, -1, level)
+        assert lo.speed <= 92 and 118 <= hi.speed <= 140, (level, lo.speed, hi.speed)
+    # high gear scores much faster
+    lo, hi = cruise(False, 20), cruise(True, 20)
+    assert hi.score >= lo.score * 2.2, (lo.score, hi.score)
+    # low gear steers at once, high gear has to build up (and slides on)
+    moved = []
+    for high in (False, True):
+        g = cruise(high, 1)
+        x = g.px; step(g, 1, x=1); first = g.px - x
+        step(g, 5, x=1); x = g.px; step(g, 1, x=1); full = g.px - x
+        x = g.px; step(g, 1); moved.append((first, full, g.px - x))
+    lo, hi = moved
+    assert abs(lo[0] - lo[1]) < 0.01 and lo[2] == 0, lo
+    assert hi[0] < hi[1] * 0.5 and hi[1] > lo[1] and hi[2] > 0, hi
+    # traffic and hazards arrive faster, and enemies strike sooner
+    left = []
+    for high in (False, True):
+        g = cruise(high, 3)
+        g.car_t = g.hazard_t = 100.0; step(g, 10)
+        left.append((g.car_t, g.hazard_t, g._windup(D.HOG)))
+    assert all(h < l for l, h in zip(left[0], left[1])), left
+    # running into the back of a car at high speed is a crash, not a side swipe
+    g = cruise(True, 3)
+    i = car(g, D.CIVIL, 2, -8, speed=20.0); g.invuln = 0.0; g._collide()
+    assert g.state == 'dying' and g.banner.lines[0].text == 'CRASH!', g.state
+    # any death drops back to low, and SELECT does nothing until driving again
+    assert g.high == 0 and g.gear_text.text == 'LO' and g.steer_v == 0
+    tap(g); assert g.high == 0
+    step(g, 40); assert g.state == 'play' and g.high == 0
+    g = cruise(True, 1); g.invuln = 0.0; g.fuel = 0.01; step(g)
+    assert g.state == 'dying' and g.high == 0
+    # not while in the van, nor on the title screen
+    g = fresh(); settle(g); g.docked = True; g.van = D.V_DOCKED; g.van_t = 5.0
+    tap(g); assert g.high == 0
+    g = G.Game(a); g.setup(); fakes.press(SELECT); fakes.release(SELECT)
+    a.input.update(DT); g.update(DT)
+    assert g.high == 0 and g.state == 'ready'
+    # paused, SELECT still quits and does not shift
+    random.seed(1); fakes.KEYQ.clear(); fakes.JOY[0] = fakes.JOY[1] = 32768
+    g = G.Game(a); n = [0]; last = [0.0]
+    def hook(t):
+        if t - last[0] < DT * 0.9:
+            return
+        last[0] = t; n[0] += 1
+        if n[0] in (2, 5): key = A if n[0] == 2 else START
+        elif n[0] == 8: key = SELECT
+        else:
+            assert n[0] < 20, 'did not quit'
+            return
+        fakes.press(key); fakes.release(key)
+    fakes.HOOK[0] = hook
+    g.run()
+    fakes.HOOK[0] = None
+    assert g.paused and not g.running and g.high == 0
+    print('gears OK')
+
 # ------------------------------------------------------------------ bot game
 done = set()
+shifts = [0, 0, 0]          # presses, frames in high, frames driving
 
 def bot(g):
     """Steer for the emptiest lane, collect fuel, dock with the van, shoot."""
@@ -377,6 +464,13 @@ def bot(g):
     fakes.KEYQ.append(fakes._Ev(A, ahead))
     if g.ammo and random.random() < 0.03:
         fakes.press(B); fakes.release(B)
+    # high gear on a clear road, low for traffic and for the van
+    busy = g.van != D.V_NONE or any(
+        g.c_kind[i] and -34 < g.c_y[i] - py < 10 and abs(g.c_x[i] - px) < 24 for i in range(D.MAX_CARS))
+    shifts[1] += g.high; shifts[2] += 1
+    if bool(g.high) == busy and not g.docked and random.random() < 0.2:
+        shifts[0] += 1
+        fakes.press(SELECT); fakes.release(SELECT)
 
 def long_run():
     random.seed(SEED)
@@ -409,6 +503,8 @@ def long_run():
                 t, g.state, g.score, g.level, g.lives, g.kills, st['docks'],
                 sorted(st['weapons']), g.fuel))
             print('deaths=%d %s' % (len(st['deaths']), st['deaths']))
+            print('gear shifts=%d time in high=%d%%' % (shifts[0], 100 * shifts[1] // shifts[2]))
+            assert shifts[0] > 4 and 0 < shifts[1] < shifts[2]
             raise Done
     fakes.HOOK[0] = hook
     try:
@@ -418,5 +514,6 @@ def long_run():
     fakes.HOOK[0] = None
 
 scenarios()
+gears()
 long_run()
 print('road columns redrawn per frame: %.1f of %d' % (sum(g_moving) / len(g_moving), D.COLS))

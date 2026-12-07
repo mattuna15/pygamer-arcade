@@ -61,6 +61,18 @@ MAX_BULLETS = 4
 MAX_MISSILES = 2
 MAX_BOOMS = 3
 
+# gears, as (low, high); SELECT swaps them. Speeds are in pixels a second.
+CRUISE = (56.0, 100.0)      # speed with the stick centred, at level 0
+CRUISE_MAX = (72.0, 116.0)  # ... after rising 4 per level
+BOOST = (18.0, 24.0)        # extra with the stick up
+BRAKE = (26.0, 28.0)        # less with the stick down
+STEER = (56.0, 78.0)        # sideways speed
+GRIP = (9999.0, 300.0)      # how fast steering responds: high gear slides
+DIST_POINTS = (10, 25)      # points for each DIST_STEP driven
+GEAR_RGB = (gfx.GREEN, gfx.ORANGE)
+PACE_SPEED = 72.0           # above this, traffic and hazards come sooner
+PACE_MAX = 1.8
+
 FREE_TIME = 20.0           # opening free play: crashes cost nothing
 FUEL_MAX = 100.0
 FUEL_BURN = 2.2            # units per second
