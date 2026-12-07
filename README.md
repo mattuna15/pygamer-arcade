@@ -5,6 +5,8 @@ Only built-in modules are used, so no `/lib` libraries are needed.
 
 ## Games
 
+Eleven to choose from, so pull up a stool and press START.
+
 - **Squid Squadron**: a nod to Space Invaders. A gloopy fleet of jellies,
   beetles and blobs is marching down, and only you can send it packing.
   Joystick moves, hold A or B to fire. Duck behind the crumbling shields and
@@ -70,6 +72,7 @@ The buttons mean the same thing in every game. The joystick moves.
 | Canyon Raider | laser | bomb | - |
 | Road Rascal | guns | special weapon | change gear |
 | The Blue Baron | guns | barrel roll | drop a bomb |
+| Busy Bar | hold to pour, let go when full | ring the bell (once a round) | - |
 
 Moon Hopper also waits for START before each new attempt and level.
 Sound is off by default.
@@ -108,6 +111,7 @@ python src/sim/run_grub.py
 python src/sim/run_chomp.py
 python src/sim/run_toad.py
 python src/sim/run_bonk.py
+python src/sim/run_hopper.py
 python src/sim/run_raider.py
 python src/sim/run_rascal.py
 python src/sim/run_baron.py
