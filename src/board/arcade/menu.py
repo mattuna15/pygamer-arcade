@@ -19,6 +19,7 @@ GAMES = (
     ("chomp", "chomp", "CHOMP MAZE", "Gobble dots, dodge ghouls"),
     ("toad", "toad", "TOAD CROSSING", "Hop the road and river"),
     ("bonk", "bonk", "BRICK BONK", "Bat the ball, smash walls"),
+    ("raider", "raider", "CANYON RAIDER", "Fly caves, wreck the base"),
 )
 
 VISIBLE = 5   # rows that fit between the title and the tagline; the list scrolls
