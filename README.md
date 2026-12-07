@@ -12,6 +12,8 @@ Only built-in modules are used, so no `/lib` libraries are needed.
 - Toad Crossing
 - Brick Bonk
 - Canyon Raider (A: laser, B: bomb; shoot fuel tanks to refuel; fly into people to rescue them, and do not shoot them)
+- Road Rascal (joystick steers and sets speed, A: guns, B: special weapon;
+  drive up the back of the weapons van for the next upgrade)
 
 Controls: the joystick moves, A/B are the action buttons, START pauses, and
 SELECT in the menu cycles sound and LEDs. Sound is off by default.
@@ -49,6 +51,7 @@ python src/sim/run_chomp.py
 python src/sim/run_toad.py
 python src/sim/run_bonk.py
 python src/sim/run_raider.py
+python src/sim/run_rascal.py
 python src/sim/run_menu.py sd
 python src/sim/run_menu_scroll.py
 python src/sim/test_store.py
