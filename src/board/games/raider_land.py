@@ -3,7 +3,7 @@ import random
 from games.raider_data import (
     TOP, BOT, CW, COLS, STEP, UNITS, ROWS, T_EMPTY, T_FILL, T_FLOOR, T_CEIL, T_ROOF,
     T_WINDOWS, CITY, MAZE, BASE, STAGE_NAMES, STAGE_COLS, MAX_SUM, STAGE_COLOURS,
-    SCROLL_SPEED, EMPTY, FUEL, SILO, GUN, MAX_GROUND, BOSS_STOP, rock_tile,)
+    SCROLL_SPEED, EMPTY, FUEL, SILO, GUN, PERSON, MAX_GROUND, BOSS_STOP, rock_tile,)
 
 
 class Land:
@@ -79,6 +79,7 @@ class Land:
                     self._start_stage(self.stage + 1)
         stage = self.stage
         kind = self._choose_object()
+        wanted = kind
         last = COLS - 1
         prev_f = fh[last - 1] + fd[last - 1]
         prev_c = ch[last - 1] + cd[last - 1]
@@ -93,6 +94,9 @@ class Land:
             if prev_c > 2:
                 nc = prev_c - 1
             nf = min(self.city_h, limit - max(prev_c, nc))
+            # a person only on a roof the ship can get down to
+            if kind == PERSON and (nf > prev_f or not self.city_left):
+                kind = EMPTY
             self._set_column(last, nf, 0, prev_c, nc - prev_c, city=True)
         else:
             if self.boss_on or stage == BASE:
@@ -116,7 +120,7 @@ class Land:
                 nc = prev_c + (_toward(prev_c, self.target_c) or random.choice((-1, 1)))
             nf = max(1, min(UNITS - 1, nf))
             nc = max(0, min(UNITS - 1, nc))
-            if kind:
+            if kind or self.level_next:
                 nf = prev_f          # objects stand on level ground
             # keep the gap open, still moving at most one unit per column
             if nf + nc > limit:
@@ -125,6 +129,11 @@ class Land:
                 nf = max(1, prev_f - 1)
             self._set_column(last, prev_f, nf - prev_f, prev_c, nc - prev_c)
 
+        # leave a ledge after a person so there is room to swoop in
+        self.level_next = wanted == PERSON and kind == PERSON
+        if self.level_next:
+            self.since_person = 0
+            self.person_gap = random.randint(12, 22)
         if kind:
             self._add_ground(kind, last * CW - self.off, BOT - self.fh[last] * STEP - 8)
 
@@ -134,8 +143,11 @@ class Land:
             return EMPTY
         self.since_fuel += 1
         self.since_obj += 1
+        self.since_person += 1
         if self.since_fuel >= 13:
             kind = FUEL
+        elif self.since_person >= self.person_gap and self.since_obj >= 2:
+            kind = PERSON
         elif self.since_obj < 3 or random.random() > 0.22 + 0.04 * self.loop:
             return EMPTY
         else:

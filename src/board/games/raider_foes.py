@@ -4,7 +4,7 @@ import random
 from games.raider_data import (
     SW, CITY, SHIP_W, SHIP_H, FUEL_MAX, FUEL_TANK, EMPTY, FUEL, SILO, GUN, FLYING, POINTS,
     MAX_GROUND, MAX_LASERS, MAX_BOMBS, MAX_SAUCERS, MAX_ESHOTS, MAX_BOOMS, BOSS_H,
-    BOSS_STOP, BOSS_CORE_Y, BOSS_CORE_H,)
+    BOSS_STOP, BOSS_CORE_Y, BOSS_CORE_H, PERSON, WAVING, RESCUE_GROUP, RESCUE_BONUS, RESCUE_MAX,)
 
 
 class Foes:
@@ -43,14 +43,44 @@ class Foes:
             self.sound.play("hit")
 
     def _ground_hit(self, x0, y0, x1, y1):
-        """Index of the ground object overlapping the box, or -1."""
+        """Index of the ground target overlapping the box, or -1. People are
+        not targets: weapons and the hull pass over them."""
         for i in range(MAX_GROUND):
-            if self.g_kind[i]:
+            if self.g_kind[i] and self.g_kind[i] != PERSON:
                 gx = self.g_x[i]
                 gy = int(self.g_y[i])
                 if x1 > gx and x0 < gx + 8 and y1 > gy and y0 < gy + 8:
                     return i
         return -1
+
+    # --- people to rescue ------------------------------------------------------------
+    def _person_touch(self, i, x, y):
+        """Is a ship at (x, y) close enough to pick up person i? Generous, so
+        skimming just over their head counts."""
+        gx = self.g_x[i]
+        gy = int(self.g_y[i])
+        return (x + SHIP_W > gx and x < gx + 8 and
+                y + SHIP_H > gy - 6 and y < gy + 8)
+
+    def _check_rescue(self):
+        x, y = int(self.px), int(self.py)
+        for i in range(MAX_GROUND):
+            if self.g_kind[i] == PERSON and self._person_touch(i, x, y):
+                self._rescue(i)
+
+    def _rescue(self, i):
+        self._free_ground(i)
+        self.rescued += 1
+        self.rescue_text.set("%d" % self.rescued)
+        self.add_score(POINTS[PERSON])
+        self.sound.play("blip")
+        self.lights.flash((0, 200, 255), 0.25)
+        if self.rescued % RESCUE_GROUP == 0:
+            bonus = min(RESCUE_MAX, RESCUE_BONUS * (self.rescued // RESCUE_GROUP))
+            self.add_score(bonus)
+            self.banner.set("%d RESCUED!" % self.rescued, "BONUS %d" % bonus, cy=30)
+            self.banner_t = 1.5
+            self.sound.play("bonus")
 
     def _update_ground(self, dt):
         px = int(self.px)
@@ -59,7 +89,12 @@ class Foes:
             if not kind:
                 continue
             x = self.g_x[i]
-            if kind == SILO:
+            if kind == PERSON:
+                self.g_t[i] += dt
+                frame = WAVING if int(self.g_t[i] * 3) & 1 else PERSON
+                if self.g_spr[i][0] != frame:
+                    self.g_spr[i][0] = frame
+            elif kind == SILO:
                 ahead = x - px
                 if 0 < ahead < 80 and x < SW - 8:
                     if random.random() < (0.6 + 0.3 * self.loop) * dt:

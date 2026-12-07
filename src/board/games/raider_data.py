@@ -47,8 +47,12 @@ EXTRA_LIFE = 10000
 FUEL_BAR_W = 46
 
 # ground object kinds (EMPTY slots are free)
-EMPTY, FUEL, SILO, GUN, FLYING = 0, 1, 2, 3, 4
-POINTS = (0, 150, 100, 200, 150)
+EMPTY, FUEL, SILO, GUN, FLYING, PERSON = 0, 1, 2, 3, 4, 5
+POINTS = (0, 150, 100, 200, 150, 250)
+WAVING = 6                 # second animation frame of a person
+RESCUE_GROUP = 5           # every this many rescued pays a bonus
+RESCUE_BONUS = 1000        # times the number of groups, up to RESCUE_MAX
+RESCUE_MAX = 5000
 
 MAX_GROUND = 8
 MAX_LASERS = 3
@@ -75,7 +79,8 @@ SHIP_ART = (
 )
 SHIP_COL = {"w": 0xE8E8F0, "c": gfx.CYAN, "r": gfx.RED, "g": 0x8080A0, "o": gfx.ORANGE}
 
-# frames: 0 blank, 1 fuel tank, 2 missile on its pad, 3 gun, 4 missile in flight
+# frames: 0 blank, 1 fuel tank, 2 missile on its pad, 3 gun, 4 missile in flight,
+# 5 and 6 a person to rescue
 GROUND_ART = (
     ("........",) * 8,
     (".yyyyyy.", "yyyyyyyy", "ykkkyyyy", "ykyyyyyy", "ykkyyyyy", "ykyyyyyy", "ykyyyyyy",
@@ -86,9 +91,14 @@ GROUND_ART = (
      "gggggggg"),
     ("...ww...", "...rr...", "...ww...", "...ww...", "..rwwr..", "..r..r..", "...oo...",
      "...yy..."),
+    ("...ss...", "...ss...", "..cccc..", ".c.cc.c.", ".s.cc.s.", "...bb...", "..b..b..",
+     "..b..b.."),
+    ("s..ss..s", ".c.ss.c.", "..cccc..", "...cc...", "...cc...", "...bb...", "..b..b..",
+     "..b..b.."),
 )
 GROUND_COL = {"y": gfx.YELLOW, "k": 0x201000, "w": gfx.WHITE, "r": gfx.RED, "g": 0xA0A0B0,
-              "m": gfx.MAGENTA, "o": gfx.ORANGE}
+              "m": gfx.MAGENTA, "o": gfx.ORANGE,
+              "s": 0xFFC8A0, "c": gfx.CYAN, "b": 0x4080FF}
 
 SAUCER_ART = (
     ("...cccc...", "..cwccwc..", ".mmmmmmmm.", "mymmymmymm", ".mmmmmmmm.", "..g....g.."),

@@ -109,6 +109,16 @@ class Game(Land, Foes, Game):
                            {"g": gfx.GREEN, "y": gfx.YELLOW, "r": gfx.RED})
         self.fuel_bar = cell.sprite(0, 84, 122, cols=FUEL_BAR_W // 2)
         root.append(self.fuel_bar)
+        # people rescued, between the score and the hi-score
+        root.append(SpriteSheet([(".##..", ".##..", "####.", "#..#.", ".##..", "#..#.", "#..#.")],
+                                {"#": gfx.CYAN}).sprite(0, 76, 1))
+        self.rescue_text = gfx.Text(83, 1, 3, gfx.CYAN)
+        self.rescue_text.set("0")
+        root.append(self.rescue_text.group)
+        self.rescued = 0
+        self.since_person = 0
+        self.person_gap = 8          # columns until the first person
+        self.level_next = False
         self.stage_text = gfx.Text(SW - 4 * 6, 121, 4, gfx.GREY)
         root.append(self.stage_text.group)
         self.banner = gfx.Overlay([(13, gfx.YELLOW, 1), (17, gfx.WHITE, 1), (9, gfx.GREY, 1)])
@@ -306,6 +316,7 @@ class Game(Land, Foes, Game):
         return top - 1, low - SHIP_H + 1
 
     def _check_ship(self):
+        self._check_rescue()
         top, low = self._clearance()
         y = int(self.py)
         if self.invuln > 0:

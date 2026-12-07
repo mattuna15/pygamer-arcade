@@ -46,6 +46,18 @@ def kill(i):
         st['refuels'] += 1; st['shotfuel'] = 2
 g._update_bombs, g._kill_ground = upd_bombs, kill
 
+def reachable(i):
+    """Some ship position clear of the rock must touch this person."""
+    x, y = g.g_x[i], int(g.g_y[i])
+    for sx in range(x - 13, x + 10):
+        top = max(g.ceil_y(sx + d) for d in (1, 4, 7, 10)) - 1
+        low = min(g.floor_y(sx + d) for d in (1, 4, 7, 10)) - G.SHIP_H + 1
+        for sy in range(max(top, y - G.SHIP_H - 3), low + 1):
+            if g._person_touch(i, sx, sy):
+                st['people_ok'] = st.get('people_ok', 0) + 1
+                return
+    raise AssertionError(('person cannot be reached', x, y, g.stage))
+
 def check():
     """Invariants: gap always flyable, columns continuous, tiles in range."""
     for i in range(G.COLS):
@@ -73,7 +85,9 @@ def check():
         st['min_gap'] = min(st['min_gap'], gap)
     # ground objects stay sitting on their column
     for i in range(G.MAX_GROUND):
-        if g.g_kind[i] in (G.FUEL, G.SILO, G.GUN) and 0 <= g.g_x[i] < G.SW - 8:
+        if g.g_kind[i] == G.PERSON and 20 <= g.g_x[i] < G.SW - 20:
+            reachable(i)
+        if g.g_kind[i] in (G.FUEL, G.SILO, G.GUN, G.PERSON) and 0 <= g.g_x[i] < G.SW - 8:
             for x in (g.g_x[i], g.g_x[i] + 7):
                 assert g.floor_y(x) == int(g.g_y[i]) + 8, (g.g_kind[i], g.g_x[i], x, g.floor_y(x), g.g_y[i])
 
@@ -94,8 +108,12 @@ def autopilot():
     for i in range(G.MAX_ESHOTS):
         if g.e_on[i] and 0 < g.e_x[i] - px < 26 and abs(g.e_y[i] - py - 3) < 7:
             want = py + (-14 if g.e_y[i] > py + 3 else 14)
-    c_top, c_low = g._clearance()
     want = max(top, min(want, low - G.SHIP_H))
+    # swoop down on a person just ahead, as low as the rock allows
+    for i in range(G.MAX_GROUND):
+        if g.g_kind[i] == G.PERSON and -6 < g.g_x[i] - px < 40:
+            floor = min(g.floor_y(min(G.SW - 1, x)) for x in range(px + 1, px + 24, 3))
+            want = min(g.g_y[i] - 2, floor - G.SHIP_H - 1)
     dy = want - py
     fakes.JOY[1] = 65535 if dy > 1.5 else (0 if dy < -1.5 else 32768)
     dx = 24 - px
@@ -118,8 +136,14 @@ def hook(t):
                 if g.g_kind[i] and 14 < g.g_x[i] - g.px < 55:
                     fakes.press(G.B); st['bomb_t'] = t; break
     if not MORTAL and g.state == 'play':
-        g.invuln = max(g.invuln, 0.05); g.ship.hidden = False
+        g.invuln = max(g.invuln, 0.5); g.ship.hidden = False
     # screenshots
+    if g.state == 'play' and g.banner.hidden:
+        for i in range(G.MAX_GROUND):
+            if g.g_kind[i] == G.PERSON and 10 < g.g_x[i] - g.px < 40:
+                shot('person_%d' % g.stage)
+    if g.rescued:
+        st.setdefault('stages_rescued', set()).add(g.stage)
     name = ('cavern', 'city', 'maze', 'base')[g.stage]
     if g.state == 'play' and g.banner.hidden and any(g.g_kind) and not g.boss_on:
         st.setdefault('in_' + name, t)
@@ -143,6 +167,10 @@ def hook(t):
             t, g.state, g.score, g.loop, g.stage, g.lives, g.fuel, st['min_gap']))
         print('refuels=%d bomb_kills=%d deaths=%d %s' % (st['refuels'], st['bombkills'], len(st['deaths']), st['deaths']))
         print(sorted(ev))
+        print('people checked=%d rescued=%d' % (st.get('people_ok', 0), g.rescued))
+        if not MORTAL:
+            assert g.rescued >= 5, 'bot picked up too few people'
+        assert st.get('people_ok', 0) > 0
         print('strips redrawn per scroll: %.1f' % (st['moving'] / st['frames']))
         if not MORTAL:
             assert g.loop >= 1, 'never beat the base'
@@ -170,7 +198,33 @@ def crash_demo():
     assert h.lives == 4 and h.extra_at == 20000
     print('crash / fuel / game over / extra life OK')
 
+def rescue_demo():
+    """People: flying into one rescues it, weapons pass over them, every
+    fifth one pays a growing bonus."""
+    h = G.Game(a); h.setup(); h.state = 'play'; h.invuln = 0
+    def person_at_ship():
+        return h._add_ground(G.PERSON, int(h.px) + 4, int(h.py) + 2)
+    i = h._add_ground(G.PERSON, 80, 90)
+    assert h._ground_hit(80, 90, 88, 98) == -1, 'weapons must not hit people'
+    h._free_ground(i)
+    gained = []
+    for n in range(1, 11):
+        person_at_ship(); before = h.score
+        h._check_ship()
+        gained.append(h.score - before)
+        assert h.rescued == n and h.state == 'play' and h.lives == 3
+        assert G.PERSON not in h.g_kind
+    assert gained == [250] * 4 + [1250] + [250] * 4 + [2250], gained
+    assert h.rescue_text.text == '10', h.rescue_text.text
+    assert h.banner.lines[0].text == '10 RESCUED!'
+    h.invuln = 1.0; person_at_ship(); h._check_ship()
+    assert h.rescued == 11, 'a shielded ship can still rescue'
+    h.ship.hidden = False
+    fakes.save_png(fakes.render(h.root), SIM + '/shot_raider_rescue_bonus.png')
+    print('rescue rules OK')
+
 crash_demo()
+rescue_demo()
 random.seed(SEED)
 fakes.KEYQ.clear()
 fakes.HOOK[0] = hook
