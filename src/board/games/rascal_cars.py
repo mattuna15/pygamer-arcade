@@ -146,9 +146,7 @@ class Cars:
         self._boom(int(self.c_x[i]) + 5, int(self.c_y[i]) + 7)
         self.sound.play("boom")
         if kind == CIVIL:
-            lost = min(CIVIL_PENALTY, self.score)
-            if lost:
-                self.add_score(-lost)
+            self.add_score(-CIVIL_PENALTY)
             self._flash_text("CIVILIAN -%d" % CIVIL_PENALTY)
         else:
             self.kills += 1
