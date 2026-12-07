@@ -5,7 +5,7 @@ Only built-in modules are used, so no `/lib` libraries are needed.
 
 ## Games
 
-Eleven to choose from, so pull up a stool and press START.
+Twelve to choose from, so pull up a stool and press START.
 
 - **Squid Squadron**: a nod to Space Invaders. A gloopy fleet of jellies,
   beetles and blobs is marching down, and only you can send it packing.
@@ -49,6 +49,13 @@ Eleven to choose from, so pull up a stool and press START.
   one glass to be dropped. Joystick up/down changes bar, left/right runs along it
   for empties and tips, hold A to pour and let go when the glass is full, B: ring
   the bell to send everyone back a few steps (once a round). Cheers!
+- **Space Battle**: a nod to Galaga, with a talkative enemy in the spirit of
+  Gorf. Alien squadrons loop in, form up and then swoop at you. Joystick moves,
+  hold A or B to fire. From stage 2 a green boss may open a tractor beam and
+  carry off your fighter (if you have a spare): shoot that boss while it is
+  swooping to win it back and fly as a pair, with double the firepower. Stage 3,
+  and every fourth stage after it, is a challenge stage with no shooting back,
+  so hit all 20 for a bonus.
 
 ## Controls
 
@@ -73,6 +80,7 @@ The buttons mean the same thing in every game. The joystick moves.
 | Road Rascal | guns | special weapon | change gear |
 | The Blue Baron | guns | barrel roll | drop a bomb |
 | Busy Bar | hold to pour, let go when full | ring the bell (once a round) | - |
+| Space Battle | fire | fire | - |
 
 Moon Hopper also waits for START before each new attempt and level.
 Sound is off by default.
@@ -92,7 +100,7 @@ formats the drive:
 .\src\deploy.ps1 -Drive D:
 ```
 
-The script copies `code.py`, `arcade/` and `games/` only, so create the empty
+The script copies `code.py`, `arcade/`, `games/` and `voice/` only, so create the empty
 `sd` folder on the drive yourself the first time.
 
 Without an SD card, scores can be saved to flash instead: add `-WithSaving`, or
@@ -116,6 +124,7 @@ python src/sim/run_raider.py
 python src/sim/run_rascal.py
 python src/sim/run_baron.py
 python src/sim/run_busybar.py
+python src/sim/run_space.py
 python src/sim/run_menu.py sd
 python src/sim/run_menu_scroll.py
 python src/sim/test_store.py
@@ -134,6 +143,9 @@ The `run_*` scripts play a game automatically and write PNG screenshots into
 - `src/board/games/`: one module per game. To add a game, add a file and list it in `GAMES` in `arcade/menu.py`.
   Keep each file under about 20 KB: the board compiles it in what memory is left, so split bigger games into
   helper modules, as `raider*.py` does
+- `src/board/voice/`: Space Battle's spoken lines (8 kHz WAV). `src/tools/make_voice.py` rebuilds them from
+  recordings. Speech plays only with sound on, through headphones or the speaker, and every line is also shown
+  on screen
 - `src/board/arcade/config.py`: settings, including `JOY_INVERT_X/Y` if the joystick feels backwards
 - `src/deploy.ps1`: copy to the board
 - `src/sim/`: desktop simulator and tests

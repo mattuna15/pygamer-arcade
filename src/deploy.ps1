@@ -19,7 +19,7 @@ foreach ($f in "code.py","boot.py","arcade_save.json") {
   $p = Join-Path $Drive $f
   if (Test-Path $p) { Copy-Item $p $bak }
 }
-foreach ($d in "arcade","games") {
+foreach ($d in "arcade","games","voice") {
   $p = Join-Path $Drive $d
   if (Test-Path $p) { Copy-Item $p $bak -Recurse }
 }
@@ -27,5 +27,6 @@ Write-Host "Backed up to $bak"
 Copy-Item (Join-Path $src "code.py") $Drive -Force
 Copy-Item (Join-Path $src "arcade") $Drive -Recurse -Force
 Copy-Item (Join-Path $src "games") $Drive -Recurse -Force
+Copy-Item (Join-Path $src "voice") $Drive -Recurse -Force
 if ($WithSaving) { Copy-Item (Join-Path $src "boot_optional.py") (Join-Path $Drive "boot.py") -Force }
 Write-Host "Done. The board restarts by itself."
