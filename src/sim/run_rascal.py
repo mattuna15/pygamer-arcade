@@ -151,14 +151,14 @@ def scenarios():
     step(g, 40)
     assert g.state == 'play' and g.invuln > 0
 
-    # side shove: a hog pushes, a slasher cuts; the player can push a car off
+    # touching: a nudge, the black car's blades, barging a car off
     g = fresh(); settle(g)
-    car(g, D.HOG, 9, 0)
+    i = car(g, D.HOG, 7, 0); g.c_t[i] = 0.0; g.c_v[i] = g.speed
     x = g.px; step(g, 1); step(g, 3)
     assert g.px < x and g.lives == 3, (x, g.px)
     g = fresh(); settle(g)
-    car(g, D.SLASHER, 8, 0); step(g, 1)
-    assert g.state == 'dying' and g.banner.lines[0].text == 'SLASHED!'
+    i = car(g, D.SLASHER, 11, 0); g.c_s[i] = 1.0; step(g, 1)
+    assert g.state == 'dying' and g.banner.lines[0].text == 'SLASHED!', g.state
     g = fresh(); settle(g)
     g.px = float(g.right_at(90) - 22)
     i = car(g, D.HOG, 8, 0)
@@ -166,6 +166,58 @@ def scenarios():
         step(g, 1, x=0.6 if g.c_kind[i] == D.HOG and not g.c_vx[i] else 0)
         if g.kills: break
     assert g.kills == 1 and g.state == 'play', (g.kills, g.state)
+
+    # the black car pulls alongside with blades in, then they pop out and cut
+    g = fresh(); settle(g)
+    i = car(g, D.SLASHER, 15, 0)
+    assert g.c_spr[i][0] == D.F_SLASHER
+    for n in range(60):
+        step(g)
+        if g.c_spr[i][0] == D.F_SPIKES and g._attacking(i):
+            if 'blades' not in done:
+                done.add('blades'); snap(g, 'blades')
+        if g.state != 'play': break
+    assert n > 10 and g.banner.lines[0].text == 'SLASHED!', (n, g.state, g.c_s[i])
+    # with its blades in, it can be barged off like any other car
+    g = fresh(); settle(g)
+    i = car(g, D.SLASHER, 11, 0)
+    for _ in range(30):
+        step(g, 1, x=1 if not g.c_vx[i] and g.c_kind[i] == D.SLASHER else 0)
+        if g.kills: break
+    assert g.kills == 1 and g.state == 'play', (g.kills, g.state)
+    # barging from the middle of the road throws a car right off it
+    for kind in (D.HOG, D.CIVIL):
+        g = fresh(); settle(g); g.add_score(1000)
+        i = car(g, kind, 10, 0)
+        for _ in range(30):
+            step(g, 1, x=1 if not g.c_vx[i] and g.c_kind[i] == kind else 0)
+            if g.c_kind[i] != kind: break
+        assert g.c_kind[i] == D.WRECK and g.state == 'play', (kind, g.c_kind[i], g.state)
+        assert g.score == (500 if kind == D.CIVIL else 1150), g.score
+    # the armoured car is too heavy to throw from the middle
+    g = fresh(); settle(g)
+    i = car(g, D.ARMOUR, 10, 0)
+    step(g, 4, x=1); step(g, 20)
+    assert g.c_kind[i] != D.WRECK and g.kills == 0
+    # bad guys barge back: sitting still, a hog swings in and shoves us hard
+    for kind in (D.HOG, D.ARMOUR):
+        g = fresh(); settle(g)
+        i = car(g, kind, 16, 0)
+        x = g.px; low = x
+        for _ in range(50):
+            step(g)
+            low = min(low, g.px)
+            if g.state != 'play': break
+        assert x - low > 12, (kind, x, low)
+        assert g.c_kind[i] == kind
+    # and from near the verge that barge puts us off the road
+    g = fresh(); settle(g)
+    g.px = float(g.left_at(90) + 4)
+    car(g, D.ARMOUR, 16, 0)
+    for _ in range(60):
+        step(g)
+        if g.state != 'play': break
+    assert g.banner.lines[0].text == 'OFF ROAD!', (g.state, g.px, g.left_at(90))
 
     # forced off the road
     g = fresh(); settle(g)
@@ -246,7 +298,7 @@ def scenarios():
     assert g.kills == 1 and g.ammo == 5
     g = armed(D.W_ARMOUR)
     step(g, 1, b=True)
-    car(g, D.SLASHER, 8, 0); step(g, 1); snap(g, 'armour')
+    car(g, D.SLASHER, 7, 0); step(g, 1); snap(g, 'armour')
     assert g.kills == 1 and g.state == 'play' and g.lives == 3 and g.armour_t > 0
     step(g, int(D.ARMOUR_TIME / DT) + 5)
     assert g.armour_t <= 0 and g.player[0] == D.F_PLAYER

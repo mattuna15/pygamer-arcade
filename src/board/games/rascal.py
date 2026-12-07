@@ -68,6 +68,7 @@ class Game(Road, Cars, Gear, Game):
         self.c_lat = [0.0] * MAX_CARS     # wanted distance from the road centre
         self.c_hp = [0] * MAX_CARS
         self.c_t = [0.0] * MAX_CARS
+        self.c_s = [0.0] * MAX_CARS       # time alongside (see _think)
 
         self.player = cars.sprite(F_PLAYER, 0, 0)
         root.append(self.player)

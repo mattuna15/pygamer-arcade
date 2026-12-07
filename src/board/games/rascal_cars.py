@@ -5,7 +5,8 @@ from games.rascal_data import (
     TOP, BOT, CAR_W, CAR_H, MAX_CARS, MAX_ITEMS, MAX_BOOMS, NONE, CIVIL, HOG, SLASHER,
     ARMOUR, WRECK, CAR_HP, CAR_POINTS, CIVIL_PENALTY, SIDE_PUSH, F_CIVIL, F_HOG,
     F_SLASHER, F_ARMOUR, F_WRECK, I_NONE, I_OIL, I_BARREL, I_FUEL, I_MYOIL, I_SMOKE,
-    F_BOOM1, F_BOOM2, FUEL_MAX, FUEL_CAN, V_NONE, VAN_W, VAN_H,)
+    F_BOOM1, F_BOOM2, FUEL_MAX, FUEL_CAN, V_NONE, VAN_W, VAN_H, F_SPIKES, BARGE,
+    ALONGSIDE, WINDUP, RAM_TIME, SPIKE_TIME,)
 
 
 class Cars:
@@ -32,7 +33,8 @@ class Cars:
         self.c_v[i] = float(speed)
         self.c_vx[i] = 0.0
         self.c_hp[i] = CAR_HP[kind]
-        self.c_t[i] = 5.0 if kind == SLASHER else 7.0     # how long an enemy stays keen
+        self.c_t[i] = 8.0                       # how long an enemy stays keen
+        self.c_s[i] = 0.0                       # time alongside, for its attack
         if kind == CIVIL:
             frame = F_CIVIL + random.randint(0, 1)
         else:
@@ -64,7 +66,7 @@ class Cars:
             r = random.random()
             if r < 0.15 + 0.04 * level and level > 0:
                 kind = ARMOUR
-            elif r < 0.55:
+            elif r < 0.45:
                 kind = SLASHER
             else:
                 kind = HOG
@@ -201,7 +203,8 @@ class Cars:
                 else:
                     want = (left + right - CAR_W) // 2 + self.c_lat[i]
                     want = max(left + 2, min(want, right - CAR_W - 2))
-                    move = (34.0 if kind == CIVIL else 22.0) * dt
+                    move = (34.0 if kind == CIVIL else
+                            70.0 if self._attacking(i) else 28.0) * dt
                     x += max(-move, min(want - x, move))
                     x = max(left, min(x, right - CAR_W))
             self.c_x[i], self.c_y[i] = x, y
@@ -209,8 +212,18 @@ class Cars:
             s.x = int(x)
             s.y = int(y)
 
+    def _attacking(self, i):
+        """True while a car is mid-barge, or has its blades out."""
+        kind = self.c_kind[i]
+        return (kind == HOG or kind == SLASHER or kind == ARMOUR) and \
+            self.c_s[i] >= self._windup(kind)
+
+    def _windup(self, kind):
+        return max(0.45, WINDUP[kind] - 0.05 * self.level)
+
     def _think(self, i, dt, x, y, px, py):
-        """Enemies close in alongside the player, then lunge."""
+        """Enemies close in alongside the player, then attack: hogs and the
+        armoured car swing out and barge, the black car pops its blades."""
         self.c_t[i] -= dt
         spd = self.speed
         if self.c_t[i] <= 0:
@@ -223,14 +236,34 @@ class Cars:
             want = spd
         v = self.c_v[i]
         self.c_v[i] = v + max(-60.0 * dt, min(want - v, 60.0 * dt))
-        if self.c_t[i] > 0 and -22 < y - py < 22 and self.c_kind[i] != ARMOUR:
-            # steer into the player's side
+        kind = self.c_kind[i]
+        attack = False
+        if self.c_t[i] > 0 and -ALONGSIDE < y - py < ALONGSIDE and not self.c_vx[i]:
+            self.c_s[i] += dt
+            windup = self._windup(kind)
+            attack = self.c_s[i] >= windup
+            if self.c_s[i] > windup + (SPIKE_TIME if kind == SLASHER else RAM_TIME):
+                self.c_s[i] = 0.0
+                attack = False
+            # sit out to one side, then close right in
             iy = int(y) + 7
-            aim = px - (self.left_at(iy) + self.right_at(iy) - CAR_W) // 2
-            rate = (11.0 + 2.0 * self.level) * dt
-            if self.c_kind[i] == SLASHER:
-                rate *= 0.6              # its spikes are deadly, so it is slower
-            self.c_lat[i] += max(-rate, min(aim - self.c_lat[i], rate))
+            mine = px - (self.left_at(iy) + self.right_at(iy) - CAR_W) // 2
+            side = 1.0 if x > px else -1.0
+            if kind == SLASHER:
+                gap, rate = (9.0, 16.0) if attack else (15.0, 26.0)
+            else:
+                gap, rate = (3.0, 70.0) if attack else (16.0, 26.0)
+            rate *= dt
+            self.c_lat[i] += max(-rate, min(mine + side * gap - self.c_lat[i], rate))
+        else:
+            self.c_s[i] = 0.0
+        if kind == SLASHER:
+            # the blades flicker for a moment before they stay out: a warning
+            t = self.c_s[i]
+            warn = t > self._windup(kind) - 0.3 and int(t * 12) & 1
+            frame = F_SPIKES if attack or warn else F_SLASHER
+            if self.c_spr[i][0] != frame:
+                self.c_spr[i][0] = frame
 
     # --- items --------------------------------------------------------------------
     def _update_items(self, dt, step):
@@ -282,14 +315,18 @@ class Cars:
 
     # --- the player against the traffic ----------------------------------------
     def _collide(self):
-        px, py = self.px, self.py
         for i in range(MAX_CARS):
             kind = self.c_kind[i]
             if not kind or kind == WRECK:
                 continue
+            px, py = self.px, self.py
             dx = self.c_x[i] - px
             dy = self.c_y[i] - py
-            if not (-CAR_W + 1 < dx < CAR_W - 1 and -CAR_H + 1 < dy < CAR_H - 1):
+            attack = self._attacking(i)
+            beside = -9 < dy < 9
+            # the black car's blades reach further than its body
+            reach = CAR_W + 2 if attack and beside and kind == SLASHER else CAR_W - 1
+            if not (-reach < dx < reach and -CAR_H + 1 < dy < CAR_H - 1):
                 continue
             if self.armour_t > 0:
                 self._wreck(i)
@@ -297,16 +334,11 @@ class Cars:
             if self.invuln > 0:
                 continue
             side = 1.0 if dx > 0 else -1.0
-            if -9 < dy < 9:
-                # side by side: a shoving match
-                if kind == SLASHER:
+            if beside:
+                if kind == SLASHER and attack:
                     self._die("SLASHED!")
                     return
-                self.push_v = -side * SIDE_PUSH[kind]
-                self.c_vx[i] = side * (66.0 if kind != ARMOUR else 20.0)
-                self.px = px - side * 1.0
-                self.c_x[i] = self.px + side * (CAR_W - 1)
-                self.sound.play("hit")
+                self._barge(i, kind, side, attack)
             elif dy < 0 and self.speed > self.c_v[i]:
                 self._boom(int(px) + 5, int(py))
                 self._die("CRASH!")
@@ -315,6 +347,27 @@ class Cars:
                 # something nudged us from behind: it falls back
                 self.c_y[i] = py + CAR_H if dy > 0 else py - CAR_H
                 self.c_v[i] = self.speed - (18.0 if dy > 0 else -18.0)
+
+    def _barge(self, i, kind, side, attack):
+        """Side by side. Whoever is swinging in wins the shove."""
+        mine = self.input.x * side > 0.3          # steering into it
+        if attack:
+            # they barge us; steering back into them takes some of the sting
+            self.push_v = -side * SIDE_PUSH[kind] * (0.6 if mine else 1.0)
+            self.c_s[i] = 0.0
+            self.c_lat[i] += side * 8.0
+            if mine:
+                self.c_vx[i] = side * BARGE[kind] * 0.5
+        elif mine:
+            self.c_vx[i] = side * BARGE[kind]
+            self.push_v = -side * SIDE_PUSH[kind] * 0.25
+            self.lights.flash((255, 255, 255), 0.1)
+        else:
+            self.c_vx[i] = side * 36.0
+            self.push_v = -side * SIDE_PUSH[kind] * 0.4
+        self.px -= side * 1.0
+        self.c_x[i] = self.px + side * (CAR_W - 1)
+        self.sound.play("hit")
 
     def _clear_road(self):
         for i in range(MAX_CARS):

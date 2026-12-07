@@ -31,8 +31,14 @@ NONE, CIVIL, HOG, SLASHER, ARMOUR, WRECK = 0, 1, 2, 3, 4, 5
 CAR_HP = (0, 1, 2, 2, 8, 0)
 CAR_POINTS = (0, 0, 150, 200, 500, 0)
 CIVIL_PENALTY = 500
-SIDE_PUSH = (0, 24.0, 52.0, 30.0, 62.0, 20.0)   # how hard each kind shoves
+SIDE_PUSH = (0, 24.0, 74.0, 44.0, 86.0, 20.0)   # how hard each kind shoves you
+BARGE = (0, 84.0, 86.0, 80.0, 44.0, 0)          # how far you can send each kind
+ALONGSIDE = 18             # enemies this close up or down start their attack
+WINDUP = (0, 0, 0.8, 0.9, 1.2, 0)               # seconds alongside before it
+RAM_TIME = 0.45            # how long a barge lasts
+SPIKE_TIME = 1.2           # how long the black car's blades stay out
 F_PLAYER, F_CIVIL, F_HOG, F_SLASHER, F_ARMOUR, F_WRECK, F_SHIELD = 0, 1, 3, 4, 5, 6, 7
+F_SPIKES = 8
 
 # item kinds on the road (frames of the item sheet)
 I_NONE, I_OIL, I_BARREL, I_FUEL, I_MYOIL, I_SMOKE = 0, 1, 2, 3, 4, 5
@@ -102,27 +108,36 @@ def _car(body, glass):
     )
 
 
+# the black car: its wheel spikes are a second frame that pops out
+_SLASHER = (
+    "..........",
+    "...kkkk...",
+    "..kkkkkk..",
+    ".gkkkkkkg.",
+    ".gkwwwwkg.",
+    "..kwwwwk..",
+    "..kkkkkk..",
+    "..kkrrkk..",
+    "..kkkkkk..",
+    "..kwwwwk..",
+    ".gkkkkkkg.",
+    ".gkkkkkkg.",
+    "..rkkkkr..",
+    "..........",
+)
+# rows of the wheels, where the blades come out
+_SPIKED = (3, 4, 10, 11)
+_BLADES = tuple(("yo" if i in (3, 10) else "ww") + _SLASHER[i][2:8] +
+                ("oy" if i in (3, 10) else "ww") if i in _SPIKED else _SLASHER[i]
+                for i in range(len(_SLASHER)))
+
+
 CAR_ART = (
     _P,
     _car("c", "k"),                    # civilian, light blue
     _car("w", "k"),                    # civilian, white
     _car("r", "k"),                    # road hog
-    (                                  # tyre slasher: spikes on the wheels
-        "..........",
-        "...pppp...",
-        "..pppppp..",
-        "wkppppppkw",
-        "kkpkkkkpkk",
-        "w.pkkkkp.w",
-        "..pppppp..",
-        "..ppyypp..",
-        "..pppppp..",
-        "w.pkkkkp.w",
-        "kkppppppkk",
-        "wkppppppkw",
-        "..pppppp..",
-        "..........",
-    ),
+    _SLASHER,                          # black car, spikes in
     (                                  # armoured car
         "..dddddd..",
         ".dddddddd.",
@@ -157,6 +172,7 @@ CAR_ART = (
     ),
     # player with armour plate on
     tuple(row.replace("b", "y") for row in _P),
+    _BLADES,                           # black car, spikes out
 )
 CAR_COL = {"b": 0x2848C8, "k": 0x101010, "w": 0xF0F0F0, "c": 0x50C0F0, "r": gfx.RED,
            "p": 0xB040D0, "d": 0x606830, "g": 0x909850, "y": gfx.YELLOW, "o": gfx.ORANGE}
