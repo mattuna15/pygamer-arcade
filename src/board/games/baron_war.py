@@ -5,7 +5,7 @@ from games.baron_data import (SW, TOP, BOT, PW, PH, EW, EH, SCROLL, G_GUN, G_TEN
                               G_BALLOON, G_LOCO, G_WAGON, G_WRECK, G_HP, G_PTS, X_BOOM,
                               X_SPARK, X_SMOKE, S_TWIN, S_ONE, P_GUNS, P_SPEED, P_LIFE,
                               P_BOMB, P_ROLL, P_NAMES, MAX_SHOTS, MAX_FX, MAX_GROUND,
-                              MAX_FOES, MAX_ROLLS, FIELDS, RIVER, VILLAGE, RAILWAY,
+                              MAX_FOES, MAX_ROLLS, MAX_BOMBS, FIELDS, RIVER, VILLAGE, RAILWAY,
                               FOREST, FRONT)
 
 TARGETS = {FIELDS: (G_TENT, G_TENT, G_BALLOON), RIVER: (G_GUN, G_BALLOON),
@@ -314,13 +314,13 @@ class War:
                 self.lives += 1
                 self.hud.set_lives(self.lives)
         elif kind == P_BOMB:
-            self._bomb()
+            self.bombs = min(MAX_BOMBS, self.bombs + 1)
         elif kind == P_ROLL:
             self.rolls = min(MAX_ROLLS, self.rolls + 2)
         self._show_status()
 
     def _bomb(self):
-        """Everything on screen is hit."""
+        """SELECT: everything on screen is hit."""
         self.lights.flash((255, 200, 80), 0.7)
         self._clear_bullets()
         for i in range(MAX_FOES):

@@ -10,7 +10,7 @@ from arcade import config; config.SAVE_FILE = os.path.join(TMP, 'arcade_save.jso
 import fakes
 disp = fakes.install()
 from arcade.menu import Arcade
-from arcade.inputs import A, B
+from arcade.inputs import A, B, SELECT
 import games.baron as G
 import games.baron_data as D
 import games.baron_land as L
@@ -146,9 +146,19 @@ def scenarios():
     for k in range(4):
         foe(g, D.SCOUT, -60 + k * 35, -50)
     g._enemy_shot(80, 40, 0, 40)
+    # a bomb pickup is carried, not set off; SELECT drops one
     g._collect(D.P_BOMB)
-    assert not any(g.e_kind) and not any(g.b_on) and g.kills == 4
+    assert g.bombs == 2 and sum(1 for k in g.e_kind if k) == 4
+    g._collect(D.P_BOMB); g._collect(D.P_BOMB)
+    assert g.bombs == D.MAX_BOMBS and g.roll_text.text == 'R5  B3'
+    fakes.press(SELECT); fakes.release(SELECT)
+    step(g)
+    assert not any(g.e_kind) and not any(g.b_on) and g.kills == 4 and g.bombs == 2
     snap(g, 'bomb')
+    g.bombs = 0; i = foe(g)
+    fakes.press(SELECT); fakes.release(SELECT)
+    step(g)
+    assert g.e_kind[i] and g.bombs == 0
 
     # a hit costs energy; a roll dodges everything and uses one up
     g = fresh()
@@ -277,6 +287,8 @@ def bot(g):
     fakes.JOY[0] = 32768 + int(max(-1, min(1, (want - px) / 6.0)) * 32700)
     fakes.JOY[1] = 32768 + int(max(-1, min(1, (wy - py) / 8.0)) * 32700)
     fakes.KEYQ.append(fakes._Ev(A, bool(targets)))
+    if sum(1 for k in g.e_kind if k) >= 4 and g.bombs and random.random() < 0.05:
+        fakes.press(SELECT); fakes.release(SELECT)
     if threat > 1 and g.rolls and g.roll_t <= 0 and random.random() < 0.5:
         fakes.press(B); fakes.release(B)
 

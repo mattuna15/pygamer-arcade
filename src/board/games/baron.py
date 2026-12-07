@@ -1,5 +1,6 @@
 # THE BLUE BARON - a biplane ace over the front in 1917 (original art).
-# Joystick: fly.  A: twin guns (hold).  B: barrel roll to dodge.  START: pause.
+# Joystick: fly.  A: twin guns (hold).  B: barrel roll to dodge.
+# SELECT: drop a bomb.  START: pause.
 # Shoot the yellow planes for power-ups.
 # The other parts are baron_data, _art, _land, _foes, _war and _boss.
 import gc
@@ -56,7 +57,8 @@ class Game(Land, Foes, War, Boss, Game):
         gc.collect()
         self._build()
         gc.collect()
-        self.banner.set("THE BLUE BARON", "A:GUNS  B:ROLL", "A: START", cy=BANNER_Y)
+        self.banner.set("THE BLUE BARON", "A:GUNS  B:ROLL", "SELECT:BOMB", "A: START",
+                        cy=BANNER_Y)
         self.sound.play("start")
 
     def _build(self):
@@ -90,7 +92,8 @@ class Game(Land, Foes, War, Boss, Game):
         self.boss_cells = 0
         self.note = gfx.Overlay([(15, gfx.YELLOW, 1)], border=gfx.GREY, pad=1)
         root.append(self.note.group)
-        self.banner = gfx.Overlay([(15, gfx.YELLOW, 1), (17, gfx.WHITE, 1), (13, gfx.GREY, 1)])
+        self.banner = gfx.Overlay([(15, gfx.YELLOW, 1), (17, gfx.WHITE, 1), (13, gfx.GREY, 1),
+                                  (8, gfx.GREY, 1)])
         root.append(self.banner.group)
 
         self.lives = 3
@@ -99,6 +102,7 @@ class Game(Land, Foes, War, Boss, Game):
         self.kills = 0
         self.energy = ENERGY
         self.rolls = 3
+        self.bombs = 1
         self.roll_t = 0.0
         self.spread = False
         self.fast = False
@@ -122,7 +126,7 @@ class Game(Land, Foes, War, Boss, Game):
     def _show_status(self):
         for i in range(ENERGY):
             self.energy_bar[i] = 1 if i < self.energy else 0
-        self.roll_text.set("ROLL %d" % self.rolls)
+        self.roll_text.set("R%d  B%d" % (self.rolls, self.bombs))
         guns = "TRIPLE" if self.spread else "TWIN"
         self.gun_text.set(guns + ">" if self.fast else guns)
 
@@ -212,6 +216,17 @@ class Game(Land, Foes, War, Boss, Game):
         if (inp.held[A] or inp.pressed[A]) and self.cool <= 0 and not big:
             self.cool = FIRE_GAP
             self._shoot()
+
+    def _drop_bomb(self):
+        if self.bombs <= 0:
+            return
+        self.bombs -= 1
+        self._show_status()
+        self._note("BOMBS AWAY!")
+        for k in range(4):
+            self._effect(X_BOOM, 20 + k * 36, 34 + (k & 1) * 30)
+        self._bomb()
+        self.sound.play("boom")
 
     def _hurt(self):
         """Something has hit you. False if it missed (rolling or just hit)."""
@@ -367,6 +382,8 @@ class Game(Land, Foes, War, Boss, Game):
                 if self.note_t <= 0:
                     self.note.hidden = True
             self._fly(dt)
+            if inp.pressed[SELECT]:
+                self._drop_bomb()
             self._world(dt)
             if self.state == "play":
                 self._update_pick(dt)

@@ -15,7 +15,8 @@ Only built-in modules are used, so no `/lib` libraries are needed.
 - Road Rascal (joystick steers and sets speed, A: guns, B: special weapon;
   drive up the back of the weapons van for the next upgrade)
 - The Blue Baron (a 1917 biplane shooter: joystick flies, hold A for the guns,
-  B: barrel roll to dodge; shoot the yellow planes for power-ups)
+  B: barrel roll to dodge, SELECT: drop a carried bomb; shoot the yellow
+  planes for power-ups)
 
 Controls: the joystick moves, A/B are the action buttons, START pauses, and
 SELECT in the menu cycles sound and LEDs. Sound is off by default.

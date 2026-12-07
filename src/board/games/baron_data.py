@@ -34,7 +34,7 @@ S_TWIN, S_ONE, S_EDOT = 0, 1, 2
 
 # pickups (frames), 0 = none; the sheet frame is kind - 1
 P_GUNS, P_SPEED, P_LIFE, P_BOMB, P_ROLL = 1, 2, 3, 4, 5
-P_NAMES = ("", "TRIPLE GUNS!", "FASTER ENGINE!", "EXTRA LIFE!", "BOMB!", "MORE ROLLS!")
+P_NAMES = ("", "TRIPLE GUNS!", "FASTER ENGINE!", "EXTRA LIFE!", "GOT A BOMB!", "MORE ROLLS!")
 
 # the big ones
 BIG_NONE, BARON, GOTHA, ZEPPELIN = 0, 1, 2, 3
@@ -48,6 +48,7 @@ MAX_GROUND = 4
 ENERGY = 3
 ROLL_TIME = 0.9
 MAX_ROLLS = 5
+MAX_BOMBS = 3
 EXTRA_LIFE = 20000
 FIRE_GAP = 0.17
 BARON_AT = 32.0            # seconds into a stage
