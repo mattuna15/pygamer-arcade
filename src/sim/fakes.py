@@ -48,7 +48,7 @@ class TileGrid(_IntXY):
     def __init__(self, bitmap, pixel_shader=None, width=1, height=1, tile_width=None, tile_height=None, default_tile=0, x=0, y=0):
         self.bitmap=bitmap; self.shader=pixel_shader; self.pixel_shader=pixel_shader; self.gw=width; self.gh=height
         self.tw=tile_width or bitmap.width; self.th=tile_height or bitmap.height
-        self.tiles=[default_tile]*(width*height); self.x=x; self.y=y; self.hidden=False
+        self.tiles=[default_tile]*(width*height); self.x=x; self.y=y; self.hidden=False; self.flip_x=False; self.flip_y=False
         self.per_row = bitmap.width // self.tw
     def __setitem__(self, k, v):
         if isinstance(k, tuple): k = k[1]*self.gw + k[0]
@@ -93,9 +93,13 @@ def render(root):
                     for xx in range(node.tw):
                         v = node.bitmap[tx+xx, ty+yy]
                         if v in node.shader.t: continue
+                        # flip_x / flip_y mirror the whole grid, as displayio does
+                        px_, py_ = gx*node.tw+xx, gy*node.th+yy
+                        if node.flip_x: px_ = node.gw*node.tw - 1 - px_
+                        if node.flip_y: py_ = node.gh*node.th - 1 - py_
                         for a in range(sc):
                             for b in range(sc):
-                                put(bx0+(gx*node.tw+xx)*sc+a, by0+(gy*node.th+yy)*sc+b, node.shader[v])
+                                put(bx0+px_*sc+a, by0+py_*sc+b, node.shader[v])
     walk(root, 0, 0, 1)
     return img
 
