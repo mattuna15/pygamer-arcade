@@ -49,9 +49,9 @@ FLIGHTS = (
 def rules(stage):
     """(most divers, seconds between dives, dive seconds, bombs per dive,
     bomb speed)"""
-    return (min(2 + (stage + 1) // 2, 7), max(0.35, 1.5 - 0.15 * stage),
-            max(1.4, 2.6 - 0.13 * stage), min(2 + stage // 3, 4),
-            min(68 + 5 * stage, 115))
+    return (min(1 + (stage + 1) // 2, 7), max(0.4, 1.8 - 0.16 * stage),
+            max(1.4, 2.8 - 0.14 * stage), min(1 + stage // 2, 4),
+            min(62 + 5 * stage, 115))
 
 
 class Enemy:
@@ -125,16 +125,16 @@ class Fleet:
         self.stage = stage
         self.rules = rules(stage)
         self.sway = 0.0
-        self.dive_t = 1.5
-        speed = min(1.0 + 0.07 * stage, 1.6)
+        self.dive_t = 2.2          # the first dive while others still arrive
+        speed = min(1.0 + 0.07 * stage, 1.5)
         for g, places in enumerate(GROUPS):
             path = ENTRIES[(g + stage) % len(ENTRIES)]
             for n, i in enumerate(places):
                 e = self.all[i]
                 self._reset(e, 2 if e.kind == BOSS else 1)
                 e.path = path
-                e.dur = 2.2 / speed
-                e.t = (g * 1.1 + n * 0.16) / speed    # wait before setting off
+                e.dur = 1.5 / speed
+                e.t = (g * 0.75 + n * 0.2) / speed    # wait before setting off
                 e.state = WAIT
 
     def new_challenge(self, stage):
@@ -292,10 +292,13 @@ class Fleet:
             else:                          # BEAM: space_beam says when to leave
                 attacking += 1
             e.place()
-        if self.challenge or not game.attack_ok() or self.arriving():
+        if self.challenge or not game.attack_ok():
             return
         self.dive_t -= dt
-        if self.dive_t <= 0 and attacking < self.rules[0]:
+        most = self.rules[0]
+        if self.arriving():                # only a few while others fly in
+            most = min(1 + self.stage // 4, most)
+        if self.dive_t <= 0 and attacking < most:
             self.dive_t = self.rules[1] * (0.6 + random.random() * 0.8)
             if self.alive() <= 3:
                 self.dive_t *= 0.5         # the last few get restless

@@ -36,7 +36,7 @@ from games import space_beam
 SHIP_Y = 108
 SHIP_SPEED = 80.0
 SHOT_SPEED = 170.0
-FIRE_GAP = 0.17
+FIRE_GAP = 0.3
 START_LIVES = 3
 MAX_LIVES = 5
 FIRST_EXTRA = 10000
