@@ -20,6 +20,7 @@ GAMES = (
     ("toad", "toad", "TOAD CROSSING", "Hop the road and river"),
     ("bonk", "bonk", "BRICK BONK", "Bat the ball, smash walls"),
     ("hopper", "hopper", "MOON HOPPER", "Land softly on the pads"),
+    ("raider", "raider", "CANYON RAIDER", "Fly caves, wreck the base"),
 )
 
 VISIBLE = 5   # rows that fit between the title and the tagline; the list scrolls
@@ -97,8 +98,21 @@ def _error_screen(arcade, title, err):
         time.sleep(0.03)
 
 
+def _unload():
+    """Forget every game module. Dropping it from sys.modules is not enough:
+    the `games` package also holds a reference, which keeps it in memory."""
+    package = sys.modules.get("games")
+    for k in [k for k in sys.modules if k.startswith("games.")]:
+        del sys.modules[k]
+        try:
+            delattr(package, k[len("games."):])
+        except AttributeError:
+            pass
+
+
 def _launch(arcade, mod, title):
     gc.collect()
+    m = game = None
     try:
         m = __import__("games." + mod)
         m = getattr(m, mod)
@@ -111,8 +125,8 @@ def _launch(arcade, mod, title):
         print("Game error:", repr(e))
         _error_screen(arcade, title, e)
     finally:
-        for k in [k for k in sys.modules if k == "games." + mod or k == mod]:
-            del sys.modules[k]
+        m = game = None
+        _unload()
         gc.collect()
 
 

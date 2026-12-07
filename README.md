@@ -1,6 +1,6 @@
 # Pixel Arcade for the Adafruit PyGamer
 
-Six small games written for the Adafruit PyGamer on CircuitPython 10.3.2.
+Small games written for the Adafruit PyGamer on CircuitPython 10.3.2.
 Only built-in modules are used, so no `/lib` libraries are needed.
 
 ## Games
@@ -11,6 +11,7 @@ Only built-in modules are used, so no `/lib` libraries are needed.
 - Chomp Maze
 - Toad Crossing
 - Brick Bonk
+- Canyon Raider (A: laser, B: bomb; shoot fuel tanks to refuel; fly into people to rescue them, and do not shoot them)
 
 Controls: the joystick moves, A/B are the action buttons, START pauses, and
 SELECT in the menu cycles sound and LEDs. Sound is off by default.
@@ -47,10 +48,12 @@ python src/sim/run_grub.py
 python src/sim/run_chomp.py
 python src/sim/run_toad.py
 python src/sim/run_bonk.py
+python src/sim/run_raider.py
 python src/sim/run_menu.py sd
 python src/sim/run_menu_scroll.py
 python src/sim/test_store.py
 python src/sim/test_scores.py
+python src/sim/test_unload.py
 ```
 
 The `run_*` scripts play a game automatically and write PNG screenshots into
@@ -60,7 +63,9 @@ The `run_*` scripts play a game automatically and write PNG screenshots into
 
 - `src/board/code.py`: launcher entry point
 - `src/board/arcade/`: shared framework (graphics, input, sound, lights, score store, game base, menu)
-- `src/board/games/`: one module per game. To add a game, add a file and list it in `GAMES` in `arcade/menu.py`
+- `src/board/games/`: one module per game. To add a game, add a file and list it in `GAMES` in `arcade/menu.py`.
+  Keep each file under about 20 KB: the board compiles it in what memory is left, so split bigger games into
+  helper modules, as `raider*.py` does
 - `src/board/arcade/config.py`: settings, including `JOY_INVERT_X/Y` if the joystick feels backwards
 - `src/deploy.ps1`: copy to the board
 - `src/sim/`: desktop simulator and tests
