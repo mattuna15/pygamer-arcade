@@ -53,6 +53,7 @@ python src/sim/run_menu.py sd
 python src/sim/run_menu_scroll.py
 python src/sim/test_store.py
 python src/sim/test_scores.py
+python src/sim/test_unload.py
 ```
 
 The `run_*` scripts play a game automatically and write PNG screenshots into
@@ -62,7 +63,9 @@ The `run_*` scripts play a game automatically and write PNG screenshots into
 
 - `src/board/code.py`: launcher entry point
 - `src/board/arcade/`: shared framework (graphics, input, sound, lights, score store, game base, menu)
-- `src/board/games/`: one module per game. To add a game, add a file and list it in `GAMES` in `arcade/menu.py`
+- `src/board/games/`: one module per game. To add a game, add a file and list it in `GAMES` in `arcade/menu.py`.
+  Keep each file under about 20 KB: the board compiles it in what memory is left, so split bigger games into
+  helper modules, as `raider*.py` does
 - `src/board/arcade/config.py`: settings, including `JOY_INVERT_X/Y` if the joystick feels backwards
 - `src/deploy.ps1`: copy to the board
 - `src/sim/`: desktop simulator and tests

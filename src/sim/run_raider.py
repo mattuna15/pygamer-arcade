@@ -12,6 +12,10 @@ import fakes
 disp = fakes.install()
 from arcade.menu import Arcade
 import games.raider as G
+import games.raider_data as D
+for _n in dir(D):                # the checks below read sizes from G
+    if not _n.startswith('_') and not hasattr(G, _n):
+        setattr(G, _n, getattr(D, _n))
 
 MORTAL = 'mortal' in sys.argv
 SEED = int(([a for a in sys.argv[1:] if a.isdigit()] or ['4'])[0])
