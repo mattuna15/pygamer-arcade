@@ -120,7 +120,32 @@ def scenarios():
     g._add_item(D.I_OIL, int(g.px) - 14, 30); g._add_item(D.I_FUEL, int(g.px) + 4, 52)
     snap(g, 'traffic')
 
-    # guns: hog takes 2 hits, armoured 8, civilian costs points
+    # guns: one shot kills a red car, with a single explosion on it; a black
+    # car sparks on the first hit and explodes on the second
+    g = fresh(); settle(g)
+    i = car(g, D.SLASHER, 0, -40); g.c_t[i] = 0
+    g._hit_car(i, 1)
+    assert g.c_kind[i] == D.SLASHER and [g.k_spr[k][0] for k in range(D.MAX_BOOMS) if g.k_t[k] > 0] == [D.F_SPARK]
+    g._hit_car(i, 1)
+    assert g.c_kind[i] == D.WRECK and g.kills == 1
+    for kind in (D.HOG,):
+        g = fresh(); settle(g)
+        i = car(g, kind, 0, -40); g.c_t[i] = 0
+        step(g, 1, hold_a=True)
+        for _ in range(10):
+            g.c_v[i] = g.speed
+            if g.kills: break
+            step(g)
+        assert g.kills == 1 and sum(1 for t in g.k_t if t > 0) == 1, (kind, g.kills, g.k_t)
+    # an armoured car only sparks until the last of its 8 hits
+    g = fresh(); settle(g)
+    i = car(g, D.ARMOUR, 0, -40); g.c_t[i] = 0
+    g._hit_car(i, 1)
+    assert g.c_hp[i] == 7 and g.c_kind[i] == D.ARMOUR and D.F_SPARK in [s[0] for s in g.k_spr]
+    step(g, 4)
+    assert all(s.hidden for s in g.k_spr)
+
+    # guns: hog, armoured, civilian costs points
     g = fresh(); settle(g)
     i = car(g, D.HOG, 0, -40); g.c_t[i] = 0; g.c_v[i] = g.speed
     before = g.score

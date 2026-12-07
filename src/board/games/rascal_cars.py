@@ -5,7 +5,7 @@ from games.rascal_data import (
     TOP, BOT, CAR_W, CAR_H, MAX_CARS, MAX_ITEMS, MAX_BOOMS, NONE, CIVIL, HOG, SLASHER,
     ARMOUR, WRECK, CAR_HP, CAR_POINTS, CIVIL_PENALTY, SIDE_PUSH, F_CIVIL, F_HOG,
     F_SLASHER, F_ARMOUR, F_WRECK, I_NONE, I_OIL, I_BARREL, I_FUEL, I_MYOIL, I_SMOKE,
-    F_BOOM1, F_BOOM2, FUEL_MAX, FUEL_CAN, V_NONE, VAN_W, VAN_H, F_SPIKES, BARGE,
+    F_BOOM1, F_BOOM2, F_SPARK, FUEL_MAX, FUEL_CAN, V_NONE, VAN_W, VAN_H, F_SPIKES, BARGE,
     ALONGSIDE, WINDUP, RAM_TIME, SPIKE_TIME,)
 
 
@@ -123,6 +123,13 @@ class Cars:
         s.y = y - 4
         s.hidden = False
 
+    def _spark(self, x, y):
+        """A brief glint, clearly not an explosion."""
+        i = self.k_next
+        self._boom(x, y)
+        self.k_t[i] = 0.1
+        self.k_spr[i][0] = F_SPARK
+
     def _update_booms(self, dt, step=0):
         for i in range(MAX_BOOMS):
             if self.k_t[i] > 0:
@@ -131,7 +138,8 @@ class Cars:
                 if self.k_t[i] <= 0:
                     s.hidden = True
                 else:
-                    s[0] = F_BOOM2 if self.k_t[i] < 0.24 else F_BOOM1
+                    if s[0] != F_SPARK:
+                        s[0] = F_BOOM2 if self.k_t[i] < 0.24 else F_BOOM1
                     s.y = s.y + step
 
     # --- wrecking ----------------------------------------------------------------
@@ -163,7 +171,7 @@ class Cars:
         if self.c_hp[i] <= 0:
             self._wreck(i)
         else:
-            self._boom(int(self.c_x[i]) + 5, int(self.c_y[i]) + CAR_H - 1)
+            self._spark(int(self.c_x[i]) + 5, int(self.c_y[i]) + CAR_H - 3)
             self.sound.play("hit")
 
     # --- driving ------------------------------------------------------------------

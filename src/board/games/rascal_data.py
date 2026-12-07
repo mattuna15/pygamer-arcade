@@ -28,7 +28,7 @@ PY_MIN, PY_MAX, PY_MID = 66, 100, 84     # player's screen y: fast .. braking
 
 # car kinds (0 = free slot)
 NONE, CIVIL, HOG, SLASHER, ARMOUR, WRECK = 0, 1, 2, 3, 4, 5
-CAR_HP = (0, 1, 2, 2, 8, 0)
+CAR_HP = (0, 1, 1, 2, 8, 0)     # shots to kill: black takes 2, armoured 8
 CAR_POINTS = (0, 0, 150, 200, 500, 0)
 CIVIL_PENALTY = 500
 SIDE_PUSH = (0, 24.0, 74.0, 44.0, 86.0, 20.0)   # how hard each kind shoves you
@@ -42,7 +42,7 @@ F_SPIKES = 8
 
 # item kinds on the road (frames of the item sheet)
 I_NONE, I_OIL, I_BARREL, I_FUEL, I_MYOIL, I_SMOKE = 0, 1, 2, 3, 4, 5
-F_BOOM1, F_BOOM2, F_MISSILE = 6, 7, 8
+F_BOOM1, F_BOOM2, F_MISSILE, F_SPARK = 6, 7, 8, 9
 
 # special weapons, in the order the van hands them out
 W_NONE, W_OIL, W_SMOKE, W_MISSILE, W_ARMOUR = 0, 1, 2, 3, 4
@@ -258,6 +258,16 @@ ITEM_ART = (
         "..rwwr..",
         "..r..r..",
         "...oo...",
+    ),
+    (   # spark: a shot glancing off armour
+        "........",
+        "........",
+        "...w....",
+        "..wyw...",
+        "...w.y..",
+        "..y.....",
+        "........",
+        "........",
     ),
 )
 ITEM_COL = {"k": 0x080810, "g": 0xA0A0A8, "w": gfx.WHITE, "o": gfx.ORANGE,
