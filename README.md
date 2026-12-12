@@ -5,7 +5,7 @@ Only built-in modules are used, so no `/lib` libraries are needed.
 
 ## Games
 
-Twelve to choose from, so pull up a stool and press START.
+Thirteen to choose from, so pull up a stool and press START.
 
 - **Squid Squadron**: a nod to Space Invaders. A gloopy fleet of jellies,
   beetles and blobs is marching down, and only you can send it packing.
@@ -56,6 +56,14 @@ Twelve to choose from, so pull up a stool and press START.
   swooping to win it back and fly as a pair, with double the firepower. Stage 3,
   and every fourth stage after it, is a challenge stage with no shooting back,
   so hit all 20 for a bonus.
+- **Pinball Wizard**: a magic pinball table. Pull the joystick down and let go
+  (or press SELECT) to plunge the ball, then work the two wand flippers with
+  B and A (or joystick left and right); joystick up nudges the table. Light the
+  six W-I-Z-A-R-D lanes for a bigger bonus multiplier (up to x5), light all three
+  stars for a bonus, and bump the red, blue and yellow spell bumpers. Catch a ball
+  in the cauldron: the third one starts multiball, and the next ball in it is the
+  jackpot. You get three balls, a ball save in the first few seconds, and an extra
+  ball for a high score. Pause with START if you want to quit (SELECT).
 
 ## Controls
 
@@ -81,6 +89,7 @@ The buttons mean the same thing in every game. The joystick moves.
 | The Blue Baron | guns | barrel roll | drop a bomb |
 | Busy Bar | hold to pour, let go when full | ring the bell (once a round) | - |
 | Space Battle | fire | fire | - |
+| Pinball Wizard | right flipper | left flipper | plunge the ball |
 
 Moon Hopper also waits for START before each new attempt and level.
 Sound is off by default.
@@ -125,6 +134,7 @@ python src/sim/run_rascal.py
 python src/sim/run_baron.py
 python src/sim/run_busybar.py
 python src/sim/run_space.py
+python src/sim/run_pinball.py
 python src/sim/run_menu.py sd
 python src/sim/run_menu_scroll.py
 python src/sim/test_store.py
