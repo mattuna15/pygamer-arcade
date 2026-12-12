@@ -25,6 +25,7 @@ GAMES = (
     ("baron", "baron", "BLUE BARON", "Biplane ace over 1917"),
     ("busybar", "busybar", "BUSY BAR", "Pour pints, catch glasses"),
     ("space", "space", "SPACE BATTLE", "Swooping alien squadrons"),
+    ("pinball", "pinball", "PINBALL WIZARD", "Flippers, bumpers, magic"),
 )
 
 VISIBLE = 5   # rows that fit between the title and the tagline; the list scrolls
